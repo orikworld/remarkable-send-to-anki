@@ -20,7 +20,7 @@ when available, original PDF page and UTC capture date on the back. Cards go
 into **Books → Book title**. Handwriting and highlights added on the tablet
 are outside the original PDF and will not appear in Capture crops.
 
-**Experimental v0.1.0 · Paper Pro · OS 3.29.0.153 only.** The tablet extension
+**Experimental v0.1.0 · Paper Pro · OS 3.29.1.0 only.** The tablet extension
 works independently of Companion Notebook. A computer handles PDF rendering
 and delivery. You can capture offline and transfer later. Keep the book
 downloaded and unchanged until the transfer finishes.
