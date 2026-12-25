@@ -130,7 +130,16 @@ AFFECT [[12259112214001761982]]
     property ~&197088788&~ sourcePageIndex: -1
     property ~&197088788&~ ankiQueueState: 0
     property ~&7083178290016&~ ankiQueuePath: ""
+    ~&214604601930&~ {
+        ~&5972374&~: ankiDismissMenu
+        ~&7713147298280334&~: 1500
+        ~&7083121289162&~: ~&214625660372&~
+        ~&495358363329399331&~: {
+            ~&5972376&~ (~&6504254477&~.ankiQueueState === 2 && ~&6504254477&~.~&233748328658231&~) ~&6504254477&~.~&214622501183&~()
+        }
+    }
     onSelectedTextChanged: {
+        ankiDismissMenu.~&6504295855&~()
         ankiQueueState = 0
         ankiQueuePath = ""
     }
@@ -143,16 +152,19 @@ AFFECT [[12259112214001761982]]
             ~&6504315758&~: ~&6504315758&~, created:  new  ~&6502586279&~().toISOString() }
         ~&214622607920&~ payload = ~&6502785411&~.~&254548178208422824&~(~&6503936152&~)
         ankiQueuePath = "file:///home/root/.local/share/send-to-anki/queue/" + ~&6502586279&~.now() + ~&"180918&~ + ~&6502909715&~.~&214626058827&~(~&6502909715&~.random() * 1000000000) + ".json"
+        ~&214622607920&~ savedPath = ankiQueuePath
         ankiQueueState = 1
         ~&214622607920&~ put =  new  XMLHttpRequest()
         put.~&6504147419&~("PUT", ankiQueuePath, ~&6504329801&~)
         put.onreadystatechange = function() {
             ~&5972376&~ (put.readyState !== XMLHttpRequest.DONE) ~&7083121450889&~
             ~&214622607920&~ check =  new  XMLHttpRequest()
-            check.~&6504147419&~("GET", ankiQueuePath, ~&6504329801&~)
+            check.~&6504147419&~("GET", savedPath, ~&6504329801&~)
             check.onreadystatechange = function() {
                 ~&5972376&~ (check.readyState !== XMLHttpRequest.DONE) ~&7083121450889&~
+                ~&5972376&~ (~&6504254477&~.ankiQueuePath !== savedPath) ~&7083121450889&~
                 ~&6504254477&~.ankiQueueState = check.responseText === payload ? 2 : 3
+                ~&5972376&~ (~&6504254477&~.ankiQueueState === 2) ankiDismissMenu.~&233743006639214&~()
             }
             check.~&6504279475&~()
         }

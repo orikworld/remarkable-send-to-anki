@@ -28,7 +28,7 @@ class Capture(unittest.TestCase):
             logic, action, prop, loader = inserts[0], inserts[1], inserts[5], inserts[6]
             code = logic
             self.assertNotIn("showNotification(", code)
-            self.assertNotIn("Timer {", patch)
+            self.assertNotIn("Timer {", logic + action + prop + loader)
             if os.getenv("ANKI_COMPOSED"):
                 text = Path(os.environ["ANKI_COMPOSED"]).read_text()
                 start = text.index('property  var ankiPending')

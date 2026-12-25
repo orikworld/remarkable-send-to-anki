@@ -130,7 +130,16 @@ AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml
     property int sourcePageIndex: -1
     property int ankiQueueState: 0
     property string ankiQueuePath: ""
+    Timer {
+        id: ankiDismissMenu
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (root.ankiQueueState === 2 && root.visible) root.close()
+        }
+    }
     onSelectedTextChanged: {
+        ankiDismissMenu.stop()
         ankiQueueState = 0
         ankiQueuePath = ""
     }
@@ -143,16 +152,19 @@ AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml
             text: text, created: new Date().toISOString() }
         const payload = JSON.stringify(item)
         ankiQueuePath = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
+        const savedPath = ankiQueuePath
         ankiQueueState = 1
         const put = new XMLHttpRequest()
         put.open("PUT", ankiQueuePath, true)
         put.onreadystatechange = function() {
             if (put.readyState !== XMLHttpRequest.DONE) return
             const check = new XMLHttpRequest()
-            check.open("GET", ankiQueuePath, true)
+            check.open("GET", savedPath, true)
             check.onreadystatechange = function() {
                 if (check.readyState !== XMLHttpRequest.DONE) return
+                if (root.ankiQueuePath !== savedPath) return
                 root.ankiQueueState = check.responseText === payload ? 2 : 3
+                if (root.ankiQueueState === 2) ankiDismissMenu.restart()
             }
             check.send()
         }

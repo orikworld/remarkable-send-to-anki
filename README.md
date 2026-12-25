@@ -6,6 +6,7 @@ appears beside **Clear clipboard** on the clipboard bar. There is no countdown. 
 while the captured page is open and the selection is still on the clipboard.
 
 You can also select text in a PDF and tap the Anki icon in the selection menu.
+The menu closes 1.5 seconds after the checkmark appears.
 That queues the selected text as the card front; the book title, author, PDF
 page and date appear on the back. The button has no text label. A checkmark
 shows a saved queue item, and a warning icon lets you retry a failed save.
