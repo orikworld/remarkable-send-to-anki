@@ -1,4 +1,4 @@
-VERSION 3.29.0.153
+VERSION 3.29.1.0
 AFFECT /qml/device/view/documentview/DocumentView.qml
  TRAVERSE FocusScope#root
  LOCATE BEFORE ALL
