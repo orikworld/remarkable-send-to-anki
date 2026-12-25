@@ -133,6 +133,8 @@ Item {
             root.setProperty('currentPage',0)
             root.selectBox()
             QTest.qWait(50)
+            root.setProperty('ankiStatus', 'Retry')
+            self.assertTrue(root.findChild(QQuickItem,'send').isEnabled())
             root.findChild(QQuickItem,'send').clicked.emit()
             root.click()
             for _ in range(100):

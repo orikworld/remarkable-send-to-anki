@@ -37,7 +37,7 @@ AFFECT [[1224665461898798997]]
     }
     function ankiNotify(~&6503936152&~, success) {
         ~&5972376&~ (ankiSelection !== ~&6503936152&~) ~&7083121450889&~
-        ankiStatus = success ? "Queued" : "Retry Anki"
+        ankiStatus = success ? "Queued" : ~&"214602094399&~
         ~&5972376&~ (success) ~&6504254477&~.~&1676647974113614926&~ = ~&214625660372&~
     }
     function ankiOffer(~&6503936152&~) {
@@ -47,7 +47,7 @@ AFFECT [[1224665461898798997]]
         ~&6504254477&~.~&1676647974113614926&~ = ~&6504329801&~
     }
     function ankiSend() {
-        ~&5972376&~ (!ankiAvailable || (ankiStatus !== "Anki" && ankiStatus !== "Retry Anki")) ~&7083121450889&~
+        ~&5972376&~ (!ankiAvailable || (ankiStatus !== "Anki" && ankiStatus !== ~&"214602094399&~)) ~&7083121450889&~
         ~&214622607920&~ ~&6503936152&~ = ankiSelection
         ankiStatus = "Saving..."
         ~&214622607920&~ ~&197101977&~ = "file:///home/root/.local/share/send-to-anki/queue/" + ~&6502586279&~.now() + ~&"180918&~ + ~&6502909715&~.~&214626058827&~(~&6502909715&~.random() * 1000000000) + ".json"
@@ -116,7 +116,7 @@ AFFECT [[1224665461898798997]]
                     ~&7082930364589&~: ~&6504329801&~
                 }
                 ~&6504315758&~: ~&6504254477&~.ankiStatus
-                ~&233726547792244&~: ~&6504254477&~.ankiStatus === "Anki" || ~&6504254477&~.ankiStatus === "Retry Anki"
+                ~&233726547792244&~: ~&6504254477&~.ankiStatus === "Anki" || ~&6504254477&~.ankiStatus === ~&"214602094399&~
                 ~&254542236275632405&~: ~&6504254477&~.ankiSend()
             }
         }

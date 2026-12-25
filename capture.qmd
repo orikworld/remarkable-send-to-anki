@@ -37,7 +37,7 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
     }
     function ankiNotify(item, success) {
         if (ankiSelection !== item) return
-        ankiStatus = success ? "Queued" : "Retry Anki"
+        ankiStatus = success ? "Queued" : "Retry"
         if (success) root.clipboardNotificationVisible = false
     }
     function ankiOffer(item) {
@@ -47,7 +47,7 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
         root.clipboardNotificationVisible = true
     }
     function ankiSend() {
-        if (!ankiAvailable || (ankiStatus !== "Anki" && ankiStatus !== "Retry Anki")) return
+        if (!ankiAvailable || (ankiStatus !== "Anki" && ankiStatus !== "Retry")) return
         const item = ankiSelection
         ankiStatus = "Saving..."
         const uri = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
@@ -116,7 +116,7 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
                     mipmap: true
                 }
                 text: root.ankiStatus
-                enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry Anki"
+                enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry"
                 onClicked: root.ankiSend()
             }
         }
