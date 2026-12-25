@@ -56,7 +56,7 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
                     check.send()
                 }
                 put.send(payload)
-            }}, 8000)
+            }}, 4000)
     }
     Connections {
         target: sceneView

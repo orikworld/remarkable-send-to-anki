@@ -37,7 +37,8 @@ Item {
     property string currentPageId: "PAGE_UUID"
     property var document: ({id:"DOC_UUID", visibleName:"Test & Read", fileType:1})
     property var info: null
-    function showNotification(data, time) { info = data }
+    property int durationMs: 0
+    function showNotification(data, time) { info = data; durationMs = time }
     property QtObject sceneController: QtObject {
         property rect primaryContentRect: Qt.rect(-100, 0, 200, 400)
         signal snippetCopied(var items)
@@ -65,6 +66,7 @@ Item {
             root.selectBox()
             QTest.qWait(50)
             self.assertEqual(root.property('info').toVariant()['action'],'Send to Anki')
+            self.assertEqual(root.property('durationMs'),4000)
             root.stopContext()
             root.click()
             QTest.qWait(25)

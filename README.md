@@ -1,7 +1,7 @@
 # Send to Anki for reMarkable Paper Pro
 
 Turn a PDF passage into a reading card without leaving the page. Circle it
-with the built-in **Capture** tool, then tap **Send to Anki** within eight
+with the built-in **Capture** tool, then tap **Send to Anki** within four
 seconds. **Queued for Anki** confirms the tablet saved the selection.
 Dismiss the notification to keep using the normal clipboard.
 
