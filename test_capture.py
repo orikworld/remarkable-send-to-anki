@@ -38,8 +38,8 @@ class Capture(unittest.TestCase):
             code = code.replace('Document.Pdf','1').replace('ArkTokens.NotificationBar.primary','1')
             code = code.replace("Clipboard.Items", "1").replace("Clipboard.", "clip.").replace("target: Clipboard", "target: clip")
             action = action.replace("ArkControls.NotificationBar.Divider", "Rectangle").replace("ArkControls.NotificationBar.Button", "Button")
-            action = action.replace("file:///home/root/.local/share/send-to-anki/anki.png",
-                                    Path(__file__).with_name("anki.png").as_uri())
+            self.assertNotIn("anki.png", action)
+            self.assertIn("anki.png", inserts[4])
             action = action.replace("type: ArkTokens.NotificationBar.primary", "width: 2",1).replace("type: ArkTokens.NotificationBar.primary","objectName: 'send'")
             (path/'TestBar.qml').write_text("""
 import QtQuick
@@ -112,10 +112,7 @@ Item {
             self.assertGreaterEqual(send.mapToScene(send.boundingRect().topLeft()).x(),
                                     clear.mapToScene(clear.boundingRect().topRight()).x())
             self.assertEqual(send.property('text'),'Anki')
-            logo = send.findChild(QQuickItem, 'ankiLogo')
-            self.assertTrue(logo.isVisible() and logo.width() > 0)
-            self.assertGreater(logo.property("sourceSize").width(), 0)
-            self.assertAlmostEqual(logo.x(), send.width() - send.property("leftPadding") - send.property("implicitContentWidth"))
+            self.assertEqual(send.property("leftPadding"), send.property("rightPadding"))
             clear.clicked.emit()
             root.click()
             self.assertFalse(root.property('ankiAvailable'))

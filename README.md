@@ -1,8 +1,8 @@
 # Send to Anki for reMarkable Paper Pro
 
 Turn a PDF passage into a reading card without leaving the page. Circle it
-with the built-in **Capture** tool. An Anki icon and the short label **Anki**
-appear beside **Clear clipboard** on the clipboard bar. There is no countdown. Send it
+with the built-in **Capture** tool. The text-only **Anki** button
+appears beside **Clear clipboard** on the clipboard bar. There is no countdown. Send it
 while the captured page is open and the selection is still on the clipboard.
 
 You can also select text in a PDF and tap the Anki icon in the selection menu.

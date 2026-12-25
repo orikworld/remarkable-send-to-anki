@@ -100,21 +100,6 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
             ArkControls.NotificationBar.Button {
                 id: ankiSendButton
                 type: ArkTokens.NotificationBar.primary
-                readonly property real logoSize: Math.round(implicitHeight * 0.55)
-                readonly property real logoSlot: logoSize + Math.round(logoSize * 0.25)
-                width: implicitContentWidth + logoSlot + logoSize
-                rightPadding: (width - implicitContentWidth - logoSlot) / 2
-                leftPadding: rightPadding + logoSlot
-                Image {
-                    objectName: "ankiLogo"
-                    source: "file:///home/root/.local/share/send-to-anki/anki.png"
-                    width: ankiSendButton.logoSize
-                    height: width
-                    x: ankiSendButton.rightPadding
-                    anchors.verticalCenter: parent.verticalCenter
-                    fillMode: Image.PreserveAspectFit
-                    mipmap: true
-                }
                 text: root.ankiStatus
                 enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry"
                 onClicked: root.ankiSend()
