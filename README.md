@@ -1,9 +1,13 @@
 # Send to Anki for reMarkable Paper Pro
 
 Turn a PDF passage into a reading card without leaving the page. Circle it
-with the built-in **Capture** tool, then tap **Send to Anki** within four
-seconds. **Queued for Anki** confirms the tablet saved the selection.
-Dismiss the notification to keep using the normal clipboard.
+with the built-in **Capture** tool. **Send to Anki** appears beside
+**Clear clipboard** on the clipboard bar. There is no countdown. Send it
+while the captured page is open and the selection is still on the clipboard.
+
+**Queued for Anki** confirms the tablet saved the selection. **Retry Anki**
+lets you retry a failed save. Clearing or replacing the clipboard removes
+the action and leaves already queued cards intact.
 
 The front shows a rectangular crop of the original PDF. The back adds the
 book title, author when available, original PDF page and UTC capture date.

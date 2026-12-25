@@ -5,6 +5,10 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
  INSERT {
     property var ankiPending: null
     property int ankiSerial: 0
+    property var ankiSelection: null
+    property string ankiStatus: ""
+    readonly property bool ankiAvailable: !!ankiSelection && ankiMatches(ankiSelection) &&
+        Clipboard.hasItems && Clipboard.lastCopiedType === Clipboard.Items
     function ankiRegion(box, page) {
         if (!(page.width > 0 && page.height > 0 && box.width > 0 && box.height > 0)) return null
         const left = Math.max(0, (box.x - page.x) / page.width)
@@ -15,6 +19,7 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
         return [left, top, right, bottom]
     }
     function ankiBegin() {
+        ankiSelection = null
         ++ankiSerial
         ankiPending = null
         if (!visible || !document || document.fileType !== Document.Pdf ||
@@ -30,33 +35,38 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
         return item && visible && item.serial === ankiSerial &&
             document && String(document.id) === item.doc && currentPage === item.index && String(currentPageId) === item.pageId
     }
-    function ankiNotify(item, message) {
-        if (ankiMatches(item)) root.showNotification({message: message, type: ArkTokens.NotificationBar.primary,
-            action: "Close", onClicked: function() { messageTimer.stop() }}, 3500)
+    function ankiNotify(item, success) {
+        if (ankiSelection === item) ankiStatus = success ? "Queued for Anki" : "Retry Anki"
     }
     function ankiOffer(item) {
-        if (!ankiMatches(item)) return
-        let submitted = false
-        root.showNotification({message: "PDF selection", type: ArkTokens.NotificationBar.primary,
-            action: "Send to Anki", onClicked: function() {
-                if (submitted || !root.ankiMatches(item)) return
-                submitted = true
-                const uri = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
-                const payload = JSON.stringify(item)
-                const put = new XMLHttpRequest()
-                put.open("PUT", uri, true)
-                put.onreadystatechange = function() {
-                    if (put.readyState !== XMLHttpRequest.DONE) return
-                    const check = new XMLHttpRequest()
-                    check.open("GET", uri, true)
-                    check.onreadystatechange = function() {
-                        if (check.readyState !== XMLHttpRequest.DONE) return
-                        root.ankiNotify(item, check.responseText === payload ? "Queued for Anki" : "Anki queue failed")
-                    }
-                    check.send()
-                }
-                put.send(payload)
-            }}, 4000)
+        if (!ankiMatches(item) || !Clipboard.hasItems || root.clipboardText !== root.snippetClipboardText) return
+        ankiStatus = "Send to Anki"
+        ankiSelection = item
+        root.clipboardNotificationVisible = true
+    }
+    function ankiSend() {
+        if (!ankiAvailable || (ankiStatus !== "Send to Anki" && ankiStatus !== "Retry Anki")) return
+        const item = ankiSelection
+        ankiStatus = "Saving..."
+        const uri = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
+        const payload = JSON.stringify(item)
+        const put = new XMLHttpRequest()
+        put.open("PUT", uri, true)
+        put.onreadystatechange = function() {
+            if (put.readyState !== XMLHttpRequest.DONE) return
+            const check = new XMLHttpRequest()
+            check.open("GET", uri, true)
+            check.onreadystatechange = function() {
+                if (check.readyState !== XMLHttpRequest.DONE) return
+                root.ankiNotify(item, check.responseText === payload)
+            }
+            check.send()
+        }
+        put.send(payload)
+    }
+    Connections {
+        target: Clipboard
+        function onItemsChanged() { root.ankiSelection = null }
     }
     Connections {
         target: sceneView
@@ -71,6 +81,46 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
             root.ankiPending = null
             if (item) Qt.callLater(root.ankiOffer, item)
         }
+    }
+ }
+ END TRAVERSE
+ TRAVERSE FocusScope#root > Item#_uiContainer > NotificationBar#notificationBar
+ LOCATE BEFORE ALL
+ INSERT {
+    ankiAction: root.ankiAvailable ? ankiButtonComponent : null
+    Component {
+        id: ankiButtonComponent
+        Row {
+            ArkControls.NotificationBar.Divider {
+                type: ArkTokens.NotificationBar.primary
+                height: ankiSendButton.height
+            }
+            ArkControls.NotificationBar.Button {
+                id: ankiSendButton
+                type: ArkTokens.NotificationBar.primary
+                text: root.ankiStatus
+                enabled: root.ankiStatus === "Send to Anki" || root.ankiStatus === "Retry Anki"
+                onClicked: root.ankiSend()
+            }
+        }
+    }
+ }
+ END TRAVERSE
+END AFFECT
+AFFECT /qml/device/view/documentview/NotificationBar.qml
+ TRAVERSE Rectangle#root
+ LOCATE BEFORE ALL
+ INSERT {
+    property Component ankiAction: null
+ }
+ END TRAVERSE
+ TRAVERSE Rectangle#root > StatusIndicatorNotification#clipboardNotification
+ LOCATE AFTER ALL
+ INSERT {
+    Loader {
+        active: root.ankiAction !== null
+        visible: active
+        sourceComponent: root.ankiAction
     }
  }
  END TRAVERSE

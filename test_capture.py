@@ -12,6 +12,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlEngine, QQmlComponent
 from PySide6.QtTest import QTest
+from PySide6.QtQuick import QQuickItem, QQuickWindow
 
 APP = QGuiApplication([])
 DOC = '01234567-1234-1234-1234-123456789abc'
@@ -21,7 +22,12 @@ class Capture(unittest.TestCase):
     def test_flow(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
-            code = Path(__file__).with_name('capture.qmd').read_text().split(' INSERT {')[1].split('\n }\n END TRAVERSE')[0]
+            patch = Path(__file__).with_name('capture.qmd').read_text()
+            logic, action, prop, loader = [part.split('\n }\n END TRAVERSE')[0]
+                                           for part in patch.split(' INSERT {')[1:]]
+            code = logic
+            self.assertNotIn("showNotification(", code)
+            self.assertNotIn("Timer {", patch)
             if os.getenv("ANKI_COMPOSED"):
                 text = Path(os.environ["ANKI_COMPOSED"]).read_text()
                 start = text.index('property  var ankiPending')
@@ -29,16 +35,40 @@ class Capture(unittest.TestCase):
                 code = text[start:end]
             code = code.replace('file:///home/root/.local/share/send-to-anki/queue/',path.as_uri()+'/')
             code = code.replace('Document.Pdf','1').replace('ArkTokens.NotificationBar.primary','1')
+            code = code.replace("Clipboard.Items", "1").replace("Clipboard.", "clip.").replace("target: Clipboard", "target: clip")
+            action = action.replace("ArkControls.NotificationBar.Divider", "Rectangle").replace("ArkControls.NotificationBar.Button", "Button")
+            action = action.replace("type: ArkTokens.NotificationBar.primary", "width: 2",1).replace("type: ArkTokens.NotificationBar.primary","objectName: 'send'")
+            (path/'TestBar.qml').write_text("""
+import QtQuick
+import QtQuick.Controls
+Row {
+    id: root
+    signal cleared()
+    Button { text: "Clear clipboard"; objectName: "clear"; onClicked: root.cleared() }
+""" + prop + loader + "\n}")
             fixture = """
 import QtQuick
+import QtQuick.Controls
 Item {
     id: root
     property int currentPage: 0
     property string currentPageId: "PAGE_UUID"
     property var document: ({id:"DOC_UUID", visibleName:"Test & Read", fileType:1})
-    property var info: null
-    property int durationMs: 0
-    function showNotification(data, time) { info = data; durationMs = time }
+    property bool clipboardNotificationVisible: false
+    property string clipboardText: ""
+    readonly property string snippetClipboardText: "Capture"
+    QtObject {
+        id: clip
+        property bool hasItems: false
+        property int lastCopiedType: 1
+        signal itemsChanged()
+    }
+    TestBar {
+        id: bar
+        visible: root.clipboardNotificationVisible
+        onCleared: { clip.hasItems = false; clip.itemsChanged(); root.clipboardNotificationVisible = false }
+        ACTION_CODE
+    }
     property QtObject sceneController: QtObject {
         property rect primaryContentRect: Qt.rect(-100, 0, 200, 400)
         signal snippetCopied(var items)
@@ -52,21 +82,43 @@ Item {
     function selectBox() {
         sceneView.isCreatingSnippet = true
         sceneView.isCreatingSnippet = false
+        clip.hasItems = true
+        clip.itemsChanged()
+        clipboardText = snippetClipboardText
         sceneController.snippetCopied([1])
     }
-    function click() { info.onClicked() }
+    function click() { ankiSend() }
+    function replaceClipboard() { clipboardText = "Copy"; clip.itemsChanged() }
     function stopContext() { currentPage++ }
-""".replace('DOC_UUID',DOC).replace('PAGE_UUID',PAGE)+code+'\n}'
+""".replace("ACTION_CODE",action).replace('DOC_UUID',DOC).replace('PAGE_UUID',PAGE)+code+'\n}'
             engine = QQmlEngine()
             component = QQmlComponent(engine)
-            component.setData(fixture.encode(),QUrl('file:///test.qml'))
+            component.setData(fixture.encode(),QUrl.fromLocalFile(str(path/'test.qml')))
             self.assertTrue(component.isReady(),component.errorString())
             root = component.create()
             self.assertIsNotNone(root)
+            window = QQuickWindow()
+            window.resize(900,150)
+            root.setParentItem(window.contentItem())
+            window.show()
             root.selectBox()
             QTest.qWait(50)
-            self.assertEqual(root.property('info').toVariant()['action'],'Send to Anki')
-            self.assertEqual(root.property('durationMs'),4000)
+            clear = root.findChild(QQuickItem, 'clear')
+            send = root.findChild(QQuickItem, 'send')
+            self.assertTrue(clear.isVisible() and send.isVisible())
+            self.assertGreaterEqual(send.mapToScene(send.boundingRect().topLeft()).x(),
+                                    clear.mapToScene(clear.boundingRect().topRight()).x())
+            self.assertEqual(send.property('text'),'Send to Anki')
+            clear.clicked.emit()
+            root.click()
+            self.assertFalse(root.property('ankiAvailable'))
+            root.selectBox()
+            QTest.qWait(30)
+            root.replaceClipboard()
+            root.click()
+            self.assertFalse(root.property('ankiAvailable'))
+            root.selectBox()
+            QTest.qWait(30)
             root.stopContext()
             root.click()
             QTest.qWait(25)
@@ -74,12 +126,13 @@ Item {
             root.setProperty('currentPage',0)
             root.selectBox()
             QTest.qWait(50)
-            root.click()
+            root.findChild(QQuickItem,'send').clicked.emit()
             root.click()
             for _ in range(100):
                 QTest.qWait(10)
-                if root.property('info').toVariant()['message'] != 'PDF selection': break
-            self.assertEqual(root.property('info').toVariant()['message'],'Queued for Anki')
+                if root.property('ankiStatus') != 'Saving...': break
+            self.assertEqual(root.property('ankiStatus'),'Queued for Anki')
+            self.assertTrue(clear.isVisible() and clear.isEnabled())
             [file] = path.glob('*.json')
             item = json.loads(file.read_text())
             self.assertTrue(file.read_text().startswith('{"version":1,"serial":'))
@@ -109,6 +162,7 @@ Item {
                 page_number(content,dict(item,pageId=DOC))
             with self.assertRaises(ValueError):
                 export([dict(item,aspect=1)],path,path/'wrong.apkg')
+            window.close()
             root.deleteLater()
             QTest.qWait(5)
 
