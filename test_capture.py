@@ -138,6 +138,11 @@ Item {
                 QTest.qWait(10)
                 if root.property('ankiStatus') != 'Saving...': break
             self.assertEqual(root.property('ankiStatus'),'Queued')
+            QTest.qWait(100)
+            queued = root.findChild(QQuickItem, 'send')
+            self.assertTrue(queued.isVisible() and queued.isEnabled())
+            self.assertEqual(queued.property("text"), "Queued")
+            queued.clicked.emit()
             self.assertFalse(root.property("clipboardNotificationVisible"))
             [file] = path.glob('*.json')
             item = json.loads(file.read_text())

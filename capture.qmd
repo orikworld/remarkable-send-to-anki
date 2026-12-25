@@ -38,7 +38,6 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
     function ankiNotify(item, success) {
         if (ankiSelection !== item) return
         ankiStatus = success ? "Queued" : "Retry"
-        if (success) root.clipboardNotificationVisible = false
     }
     function ankiOffer(item) {
         if (!ankiMatches(item) || !Clipboard.hasItems || root.clipboardText !== root.snippetClipboardText) return
@@ -101,8 +100,11 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
                 id: ankiSendButton
                 type: ArkTokens.NotificationBar.primary
                 text: root.ankiStatus
-                enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry"
-                onClicked: root.ankiSend()
+                enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry" || root.ankiStatus === "Queued"
+                onClicked: {
+                    if (root.ankiStatus === "Queued") root.clipboardNotificationVisible = false
+                    else root.ankiSend()
+                }
             }
         }
     }
