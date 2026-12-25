@@ -174,15 +174,18 @@ AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml
  }
  END TRAVERSE
  TRAVERSE ?#selectionMenu
- LOCATE AFTER ALL
+ LOCATE AFTER ArkControls.ContextualMenu.Button#pdfTextSelectionCopy
  INSERT {
     ArkControls.ContextualMenu.Button {
         id: sendSelectionToAnkiButton
         focusPolicy: Qt.NoFocus
         type: selectionMenu.type
         iconSource: root.ankiQueueState === 2 ? "qrc:/ark/icons/checkmark" : root.ankiQueueState === 3 ? "qrc:/ark/icons/warning_circle" : ""
+        implicitWidth: Math.max(pdfTextSelectionCopy.implicitHeight, implicitContentWidth + 24)
+        text: root.ankiQueueState < 2 && selectionLogo.status !== Image.Ready ? "Anki" : ""
         Image {
-            visible: root.ankiQueueState < 2
+            id: selectionLogo
+            visible: root.ankiQueueState < 2 && status === Image.Ready
             source: "file:///home/root/.local/share/send-to-anki/anki.png"
             width: Math.round(parent.height * 0.6)
             height: width
