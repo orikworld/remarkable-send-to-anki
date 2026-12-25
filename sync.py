@@ -1,4 +1,4 @@
-"""Import queued PDF selections into a local Anki profile."""
+"""Import queued Paper Pro PDF crops and text selections into Anki."""
 import argparse, time, base64, hashlib, html, http.client, json, os, re, sqlite3, subprocess, tempfile
 from pathlib import Path
 from export import page_number, pdf, render, validate
@@ -31,7 +31,8 @@ def remote(host, command, output=None):
                           stderr=subprocess.DEVNULL, timeout=180 if output else 15).stdout
 
 def identity(item):
-    return hashlib.sha256(json.dumps([item['doc'],item['pageId'],item['rect']]).encode()).hexdigest()
+    identity_part = item['rect'] if item.get('kind', 'capture') == 'capture' else ['text', item['text']]
+    return hashlib.sha256(json.dumps([item['doc'],item['pageId'],identity_part],ensure_ascii=False).encode()).hexdigest()
 
 def deliver(item, page, image, author, profile):
     key = identity(item)
@@ -39,7 +40,7 @@ def deliver(item, page, image, author, profile):
         raise RuntimeError('profile')
     if MODEL not in api('modelNames'):
         api('createModel', modelName=MODEL, inOrderFields=FIELDS,
-            css='.card{text-align:center;font:20px sans-serif} img{max-width:100%;height:auto}',
+            css='.card{text-align:center;font:20px sans-serif} img{max-width:100%;height:auto} .text{white-space:pre-wrap;text-align:left}',
             cardTemplates=[dict(Name='Read',Front='{{Excerpt}}',Back='{{FrontSide}}<hr id="answer">{{Source}}')])
     if api('modelFieldNames', modelName=MODEL) != FIELDS:
         raise RuntimeError('model')
@@ -48,11 +49,15 @@ def deliver(item, page, image, author, profile):
     title = item['title'].strip()
     deck = 'Books::'+re.sub(r'[:<>\x00-\x1f]', ' ', title).strip()
     api('createDeck',deck=deck)
-    name = 'rm_'+hashlib.sha256(image).hexdigest()+'.png'
-    if api('storeMediaFile',filename=name,data=base64.b64encode(image).decode()) != name:
-        raise RuntimeError('media')
+    if image is None:
+        excerpt = '<div class="text">'+html.escape(item['text']).replace('\r\n', '\n').replace('\r', '\n').replace('\n', '<br>')+'</div>'
+    else:
+        name = 'rm_'+hashlib.sha256(image).hexdigest()+'.png'
+        if api('storeMediaFile',filename=name,data=base64.b64encode(image).decode()) != name:
+            raise RuntimeError('media')
+        excerpt = f'<img src="{name}">'
     source = '<br>'.join(html.escape(s) for s in (title,author,f'PDF · p. {page+1}',item['created'][:10]) if s)
-    fields = dict(CaptureID=key,Excerpt=f'<img src="{name}">',Source=source)
+    fields = dict(CaptureID=key,Excerpt=excerpt,Source=source)
     if api('getActiveProfile') != profile or not api('addNote',note=dict(deckName=deck,modelName=MODEL,
             fields=fields,tags=['rm_capture'],options=dict(allowDuplicate=False))):
         raise RuntimeError('addNote')
@@ -90,7 +95,7 @@ def run():
                             remote(host,'pdf:'+name,f)
                         temp.rename(source)
                     with pdf.open(source) as book:
-                        image = render(book[page],item)
+                        image = render(book[page],item) if item.get('kind', 'capture') == 'capture' else None
                         author = book.metadata.get('author') or ''
                     deliver(item,page,image,author,profile)
                 with db:

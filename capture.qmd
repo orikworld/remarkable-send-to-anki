@@ -107,6 +107,69 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
  }
  END TRAVERSE
 END AFFECT
+AFFECT /qml/device/view/documentview/DeviceSceneView.qml
+ TRAVERSE ?#pdfTextSelection
+ LOCATE BEFORE ALL
+ INSERT {
+    sourceDocument: root.document
+    sourcePageId: root.pageId
+    sourcePageIndex: root.page
+ }
+ END TRAVERSE
+END AFFECT
+AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml
+ TRAVERSE Item#root
+ LOCATE BEFORE ALL
+ INSERT {
+    property var sourceDocument: null
+    property string sourcePageId: ""
+    property int sourcePageIndex: -1
+    property int ankiQueueState: 0
+    property string ankiQueuePath: ""
+    onSelectedTextChanged: {
+        ankiQueueState = 0
+        ankiQueuePath = ""
+    }
+    function sendSelectionToAnki() {
+        const text = root.selectedText.trim()
+        if (!text || !sourceDocument || !sourcePageId || sourcePageIndex < 0) return
+        if (ankiQueueState === 1) return
+        const item = { version: 1, kind: "text", doc: String(sourceDocument.id),
+            title: String(sourceDocument.visibleName), pageId: sourcePageId, index: sourcePageIndex,
+            text: text, created: new Date().toISOString() }
+        const payload = JSON.stringify(item)
+        ankiQueuePath = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
+        ankiQueueState = 1
+        const put = new XMLHttpRequest()
+        put.open("PUT", ankiQueuePath, true)
+        put.onreadystatechange = function() {
+            if (put.readyState !== XMLHttpRequest.DONE) return
+            const check = new XMLHttpRequest()
+            check.open("GET", ankiQueuePath, true)
+            check.onreadystatechange = function() {
+                if (check.readyState !== XMLHttpRequest.DONE) return
+                root.ankiQueueState = check.responseText === payload ? 2 : 3
+            }
+            check.send()
+        }
+        put.send(payload)
+    }
+ }
+ END TRAVERSE
+ TRAVERSE ?#selectionMenu
+ LOCATE AFTER ALL
+ INSERT {
+    ArkControls.ContextualMenu.Button {
+        id: sendSelectionToAnkiButton
+        focusPolicy: Qt.NoFocus
+        type: selectionMenu.type
+        iconSource: root.ankiQueueState === 2 ? "qrc:/ark/icons/checkmark" : root.ankiQueueState === 3 ? "qrc:/ark/icons/warning_circle" : "file:///home/root/.local/share/send-to-anki/anki.png"
+        enabled: root.ankiQueueState !== 1 && root.ankiQueueState !== 2
+        onClicked: root.sendSelectionToAnki()
+    }
+ }
+ END TRAVERSE
+END AFFECT
 AFFECT /qml/device/view/documentview/NotificationBar.qml
  TRAVERSE Rectangle#root
  LOCATE BEFORE ALL
