@@ -107,6 +107,69 @@ AFFECT [[1224665461898798997]]
  }
  END TRAVERSE
 END AFFECT
+AFFECT [[11806562588218124596]]
+ TRAVERSE ?#[[3873072718372211374]]
+ LOCATE BEFORE ALL
+ INSERT {
+    ~&2721455197069722393&~: ~&6504254477&~.~&7712934851008712&~
+    sourcePageId: ~&6504254477&~.~&7083037950451&~
+    sourcePageIndex: ~&6504254477&~.~&6504167078&~
+ }
+ END TRAVERSE
+END AFFECT
+AFFECT [[12259112214001761982]]
+ TRAVERSE [[6502786168]]#[[6504254477]]
+ LOCATE BEFORE ALL
+ INSERT {
+    property ~&197102514&~ ~&2721455197069722393&~: ~&6504117156&~
+    property ~&7083178290016&~ sourcePageId: ""
+    property ~&197088788&~ sourcePageIndex: -1
+    property ~&197088788&~ ankiQueueState: 0
+    property ~&7083178290016&~ ankiQueuePath: ""
+    onSelectedTextChanged: {
+        ankiQueueState = 0
+        ankiQueuePath = ""
+    }
+    function sendSelectionToAnki() {
+        ~&214622607920&~ ~&6504315758&~ = ~&6504254477&~.~&16536305558369206583&~.~&6504329413&~()
+        ~&5972376&~ (!~&6504315758&~ || !~&2721455197069722393&~ || !sourcePageId || sourcePageIndex < 0) ~&7083121450889&~
+        ~&5972376&~ (ankiQueueState === 1) ~&7083121450889&~
+        ~&214622607920&~ ~&6503936152&~ = { version: 1, kind: ~&"6504315758&~, doc: String(~&2721455197069722393&~.~&5972374&~),
+            ~&214642559243&~: String(~&2721455197069722393&~.~&505890565057603928&~), ~&7083037950451&~: sourcePageId, ~&214629676161&~: sourcePageIndex,
+            ~&6504315758&~: ~&6504315758&~, created:  new  ~&6502586279&~().toISOString() }
+        ~&214622607920&~ payload = ~&6502785411&~.~&254548178208422824&~(~&6503936152&~)
+        ankiQueuePath = "file:///home/root/.local/share/send-to-anki/queue/" + ~&6502586279&~.now() + ~&"180918&~ + ~&6502909715&~.~&214626058827&~(~&6502909715&~.random() * 1000000000) + ".json"
+        ankiQueueState = 1
+        ~&214622607920&~ put =  new  XMLHttpRequest()
+        put.~&6504147419&~("PUT", ankiQueuePath, ~&6504329801&~)
+        put.onreadystatechange = function() {
+            ~&5972376&~ (put.readyState !== XMLHttpRequest.DONE) ~&7083121450889&~
+            ~&214622607920&~ check =  new  XMLHttpRequest()
+            check.~&6504147419&~("GET", ankiQueuePath, ~&6504329801&~)
+            check.onreadystatechange = function() {
+                ~&5972376&~ (check.readyState !== XMLHttpRequest.DONE) ~&7083121450889&~
+                ~&6504254477&~.ankiQueueState = check.responseText === payload ? 2 : 3
+            }
+            check.~&6504279475&~()
+        }
+        put.~&6504279475&~(payload)
+    }
+ }
+ END TRAVERSE
+ TRAVERSE ?#[[10742505294233132260]]
+ LOCATE AFTER ALL
+ INSERT {
+    ~&425121728314878811&~.~&16765000136167945189&~.~&7081261925573&~ {
+        ~&5972374&~: sendSelectionToAnkiButton
+        ~&481641799955318521&~: ~&5971598&~.~&233696851602406&~
+        ~&6504337259&~: ~&10742505294233132260&~.~&6504337259&~
+        ~&8399601734642709923&~: ~&6504254477&~.ankiQueueState === 2 ? ~&"7424590230465671801&~ : ~&6504254477&~.ankiQueueState === 3 ? ~&"18215817719560467479&~ : "file:///home/root/.local/share/send-to-anki/anki.png"
+        ~&233726547792244&~: ~&6504254477&~.ankiQueueState !== 1 && ~&6504254477&~.ankiQueueState !== 2
+        ~&254542236275632405&~: ~&6504254477&~.sendSelectionToAnki()
+    }
+ }
+ END TRAVERSE
+END AFFECT
 AFFECT [[2111935173937254391]]
  TRAVERSE [[254501108490678590]]#[[6504254477]]
  LOCATE BEFORE ALL

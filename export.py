@@ -1,4 +1,4 @@
-"""Make reading cards from explicitly queued Paper Pro PDF rectangles."""
+"""Make reading cards from queued Paper Pro PDF crops or text selections."""
 import argparse
 import datetime
 import hashlib
@@ -18,16 +18,24 @@ UUID = re.compile(r'[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}')
 MODEL = genanki.Model(1773029153, 'Paper Pro Reading',
     fields=[{'name': name} for name in ('Excerpt', 'Source')],
     templates=[dict(name='Read', qfmt='{{Excerpt}}', afmt='{{FrontSide}}<hr id="answer">{{Source}}')],
-    css='.card{text-align:center;font:20px sans-serif} img{max-width:100%;height:auto}')
+    css='.card{text-align:center;font:20px sans-serif} img{max-width:100%;height:auto} .text{white-space:pre-wrap;text-align:left}')
 
 def validate(item):
     if item['version'] != 1 or not UUID.fullmatch(item['doc']) or not UUID.fullmatch(item['pageId']):
         raise ValueError('Unknown document or page identity')
     if type(item['index']) is not int or item['index'] < 0 or not item['title'].strip():
         raise ValueError('Missing page or title')
-    x, y, r, b = item['rect']
-    if not (0 <= x < r <= 1 and 0 <= y < b <= 1 and 0 < item['aspect'] < 100):
-        raise ValueError('Invalid bounds')
+    kind = item.get('kind', 'capture')
+    if kind == 'text':
+        text = item.get('text')
+        if not isinstance(text, str) or not text.strip() or len(text) > 20000:
+            raise ValueError('Invalid selected text')
+    elif kind == 'capture':
+        x, y, r, b = item['rect']
+        if not (0 <= x < r <= 1 and 0 <= y < b <= 1 and 0 < item['aspect'] < 100):
+            raise ValueError('Invalid bounds')
+    else:
+        raise ValueError('Unknown queue item kind')
     datetime.datetime.fromisoformat(item['created'].replace('Z', '+00:00'))
 
 def page_number(content, item):
@@ -66,21 +74,26 @@ def export(items, library, output):
             content = json.loads((library / (key+'.content')).read_text())
             page = page_number(content, item)
             with pdf.open(library / (key+'.pdf')) as book:
-                image = render(book[page], item)
                 author = book.metadata.get('author') or ''
-            name = 'rm_'+hashlib.sha256(image).hexdigest()+'.png'
-            guid = genanki.guid_for(key, item['pageId'], json.dumps(item['rect']))
+                image = render(book[page], item) if item.get('kind', 'capture') == 'capture' else None
+            identity_part = item['rect'] if item.get('kind', 'capture') == 'capture' else ['text', item['text']]
+            guid = genanki.guid_for(key, item['pageId'], json.dumps(identity_part, ensure_ascii=False))
             if guid in seen:
                 continue
             seen.add(guid)
-            media[name] = Path(tmp) / name
-            media[name].write_bytes(image)
+            if image is not None:
+                name = 'rm_'+hashlib.sha256(image).hexdigest()+'.png'
+                media[name] = Path(tmp) / name
+                media[name].write_bytes(image)
+                excerpt = f'<img src="{name}">'
+            else:
+                excerpt = '<div class="text">'+html.escape(item['text']).replace('\r\n', '\n').replace('\r', '\n').replace('\n', '<br>')+'</div>'
             title = item['title'].strip()
             deckname = 'Books::'+re.sub(r'[:<>\x00-\x1f]', ' ', title).strip()
             deckid = 1000000000 + int(hashlib.sha256(deckname.encode()).hexdigest()[:12], 16) % 1000000000
             deck = decks.setdefault(deckname, genanki.Deck(deckid, deckname))
             source = '<br>'.join(html.escape(s) for s in (title, author, f'PDF · p. {page+1}', item['created'][:10]) if s)
-            deck.add_note(genanki.Note(model=MODEL, fields=[f'<img src="{name}">', source], guid=guid))
+            deck.add_note(genanki.Note(model=MODEL, fields=[excerpt, source], guid=guid))
         if not seen:
             raise ValueError('No queued captures')
         package = genanki.Package(list(decks.values()))

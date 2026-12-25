@@ -5,14 +5,20 @@ with the built-in **Capture** tool. **Send to Anki** appears beside
 **Clear clipboard** on the clipboard bar. There is no countdown. Send it
 while the captured page is open and the selection is still on the clipboard.
 
+You can also select text in a PDF and tap the Anki icon in the selection menu.
+That queues the selected text as the card front; the book title, author, PDF
+page and date appear on the back. The button has no text label. A checkmark
+shows a saved queue item, and a warning icon lets you retry a failed save.
+
 **Queued for Anki** confirms the tablet saved the selection. **Retry Anki**
 lets you retry a failed save. Clearing or replacing the clipboard removes
 the action and leaves already queued cards intact.
 
-The front shows a rectangular crop of the original PDF. The back adds the
-book title, author when available, original PDF page and UTC capture date.
-Cards go into **Books → Book title**. Handwriting and highlights added on
-the tablet are outside the original PDF and will not appear in the crop.
+Capture cards show a rectangular crop of the original PDF on the front. Text
+selection cards show the selected text. Both include the book title, author
+when available, original PDF page and UTC capture date on the back. Cards go
+into **Books → Book title**. Handwriting and highlights added on the tablet
+are outside the original PDF and will not appear in Capture crops.
 
 **Experimental v0.1.0 · Paper Pro · OS 3.29.0.153 only.** The tablet extension
 works independently of Companion Notebook. A computer handles PDF rendering
@@ -38,9 +44,11 @@ second copy if you use the catalog package.
 ssh root@10.11.99.1 'mkdir -p /home/root/.local/lib/send-to-anki /home/root/.local/share/send-to-anki/queue && chmod 700 /home/root/.local/share/send-to-anki/queue'
 scp -O read-queue.sh root@10.11.99.1:/home/root/.local/lib/send-to-anki/
 scp -O send-to-anki.qmd root@10.11.99.1:/home/root/xovi/exthome/qt-resource-rebuilder/
+scp -O anki.png root@10.11.99.1:/home/root/.local/share/send-to-anki/
 ```
 
 Restart mods in reManager. Install only `send-to-anki.qmd` on the tablet.
+The icon is loaded from `/home/root/.local/share/send-to-anki/anki.png`.
 The readable `capture.qmd` is the source for the same patch.
 
 ## Set up your computer
