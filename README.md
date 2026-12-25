@@ -1,45 +1,35 @@
 # Send to Anki for reMarkable Paper Pro
 
-Turn a PDF passage into a reading card without leaving the page. Circle it
-with the built-in **Capture** tool. The text-only **Anki** button
-appears beside **Clear clipboard** on the clipboard bar. There is no countdown. Send it
-while the captured page is open and the selection is still on the clipboard.
+Create Anki cards while reading a PDF on your reMarkable Paper Pro.
 
-You can also select text in a PDF and tap the Anki icon in the selection menu.
-The menu closes 1.5 seconds after the checkmark appears.
-That queues the selected text as the card front; the book title, author, PDF
-page and date appear on the back. The button has no text label. A checkmark
-shows a saved queue item, and a warning icon lets you retry a failed save.
+**Experimental · Paper Pro · reMarkable OS 3.29.1.0 only**
 
-Tap **Queued** to dismiss the bar after saving. **Retry**
-lets you retry a failed save. Clearing or replacing the clipboard removes
-the action and leaves already queued cards intact.
+| To save | On the tablet | Card front |
+| --- | --- | --- |
+| A diagram, formula or passage | Circle it with **Capture**, then tap **Anki** beside **Clear clipboard**. | A rectangular crop of the original PDF, without handwritten annotations or highlights. |
+| Selectable text | Press and hold a word, extend the selection, then tap the Anki icon near **Copy**. | The selected text. |
 
-Capture cards show a rectangular crop of the original PDF on the front. Text
-selection cards show the selected text. Both include the book title, author
-when available, original PDF page and UTC capture date on the back. Cards go
-into **Books → Book title**. Handwriting and highlights added on the tablet
-are outside the original PDF and will not appear in Capture crops.
+The back shows the book title, author when available, original PDF page number
+and capture date in UTC. Cards appear under **Books → Book title** in Anki.
 
-**Experimental v0.1.0 · Paper Pro · OS 3.29.1.0 only.** The tablet extension
-works independently of Companion Notebook. A computer handles PDF rendering
-and delivery. You can capture offline and transfer later. Keep the book
-downloaded and unchanged until the transfer finishes.
+**Queued** or a checkmark means the tablet saved your selection locally.
+You can keep reading offline. Keep the PDF downloaded and unchanged until
+your computer imports the selection.
+
+- **Capture** · Tap **Queued** to dismiss the bar. It stays open until you
+  dismiss it or change the clipboard or page. Tap **Retry** if saving fails.
+- **Text selection** · The menu closes 1.5 seconds after the checkmark appears.
+  Tap the warning icon to retry a failed save.
 
 ## Install the tablet extension
 
 Back up your documents first. This project assumes a working reManager/XOVI
 setup. Enabling developer mode on a stock tablet can erase local data.
 
-When available in the Vellum catalog, install **Send to Anki** with reManager
-and restart the UI after closing documents. The package depends on
-`qt-resource-rebuilder`. It does not install a network listener, change SSH
-settings or require a cloud account.
-
-For manual testing before catalog availability, verify the exact OS and
-model, then run these commands from the repository using trusted USB SSH
-with XOVI and qt-resource-rebuilder already installed. Avoid installing a
-second copy if you use the catalog package.
+Install XOVI and `qt-resource-rebuilder` through reManager. Check the exact
+OS version and make sure the hashtable is current. From the repository
+folder, use a trusted USB SSH connection to install the following files.
+These steps use your existing SSH access and do not open a network port.
 
 ```sh
 ssh root@10.11.99.1 'mkdir -p /home/root/.local/lib/send-to-anki /home/root/.local/share/send-to-anki/queue && chmod 700 /home/root/.local/share/send-to-anki/queue'
@@ -48,7 +38,7 @@ scp -O send-to-anki.qmd root@10.11.99.1:/home/root/xovi/exthome/qt-resource-rebu
 scp -O anki.png root@10.11.99.1:/home/root/.local/share/send-to-anki/
 ```
 
-Restart mods in reManager. Install only `send-to-anki.qmd` on the tablet.
+Close open documents and restart mods in reManager. Load only one QMD, `send-to-anki.qmd`.
 The icon is loaded from `/home/root/.local/share/send-to-anki/anki.png`.
 The readable `capture.qmd` is the source for the same patch.
 
@@ -85,8 +75,23 @@ python sync.py --watch
 Keep the watcher running to check every two minutes. Stop with Ctrl+C.
 Use `python sync.py` for one pass. The first successful import creates a
 Paper Pro Capture note type. It will wait if a different profile is open.
-After a disconnect, rerun the watcher. Capture identifiers and local receipts
-prevent duplicates on retry. Anki Desktop handles any AnkiWeb sync you enable.
+The watcher retries after a disconnect. Local receipts prevent duplicate imports.
+
+### Find your cards and sync to a phone
+
+1. Keep Anki Desktop open with the watcher running and the tablet reachable.
+2. In Anki Desktop, open **Browse** and search for `note:"Paper Pro Capture"`.
+3. Sync Anki Desktop with AnkiWeb, then sync your phone. A phone sync alone
+   cannot fetch selections still on the tablet.
+
+If cards are missing, run `python sync.py` once with the watcher stopped.
+
+| Status | What to check |
+| --- | --- |
+| `waiting for tablet` | Check USB or Wi-Fi and the SSH host used during setup. After a firmware update, verify the reader and any custom SSH service are still installed. |
+| `waiting for Anki` or `waiting for profile` | Open the paired profile in Anki Desktop and check AnkiConnect. |
+| `pending` above zero | Check that the original PDF and its index are available. Update `read-queue.sh` on the tablet along with `sync.py` and `export.py` on the computer for text support. |
+| `0 processed, 0 pending` | No new entries needed importing on this pass. Previously imported files stay in the queue. |
 
 ### Manual import without AnkiConnect
 
@@ -104,15 +109,15 @@ JSON file identifies the document. Use a fresh output filename each time.
 ## Privacy and removal
 
 - The queue is stored in `/home/root/.local/share/send-to-anki/queue/`. Entries
-  contain title, identifiers, time and coordinates. They stay on the tablet
+  contain title, identifiers, time and either crop coordinates or selected text. They stay on the tablet
   after import. Back them up before uninstalling or changing firmware.
 - Original files live in `/home/root/.local/share/remarkable/xochitl/`.
   The desktop tool temporarily copies the full selected PDF and its index
   to your computer. It does not modify tablet documents. It skips or rejects
   unmatched pages and aspect ratios. Only process PDFs you trust.
 - The watcher stores connection settings and receipts in `~/.send-to-anki/`.
-  Stop it before removal. Uninstall via reManager or remove only the two
-  manually installed files above and restart mods. Existing Anki notes remain.
+  Stop it before removal. Remove `send-to-anki.qmd`, `anki.png` and
+  `read-queue.sh` from their installation paths and restart mods. Existing Anki notes remain.
 - If the button is missing, confirm the exact OS, a PDF page, active XOVI
   and the correct QMD. If the queue fails, check write access and the
   qt-resource-rebuilder local file settings. For a pending item, check the
@@ -127,10 +132,7 @@ simulated Anki endpoint. To rebuild the bound QMD, copy `capture.qmd` to
 and `qmldiff check-compatibility /path/to/hashtab send-to-anki.qmd` using
 the matching private firmware table. Never commit firmware or personal data.
 
-The original integration ran on a Paper Pro with 3.29.0.153. The standalone
-release has offline composition and fixture coverage. It still needs
-independent hardware feedback. This project is unaffiliated with reMarkable
-and Anki.
+This project is unaffiliated with reMarkable and Anki.
 
 ## License
 
