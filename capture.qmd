@@ -40,12 +40,12 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
     }
     function ankiOffer(item) {
         if (!ankiMatches(item) || !Clipboard.hasItems || root.clipboardText !== root.snippetClipboardText) return
-        ankiStatus = "Send to Anki"
+        ankiStatus = "Anki"
         ankiSelection = item
         root.clipboardNotificationVisible = true
     }
     function ankiSend() {
-        if (!ankiAvailable || (ankiStatus !== "Send to Anki" && ankiStatus !== "Retry Anki")) return
+        if (!ankiAvailable || (ankiStatus !== "Anki" && ankiStatus !== "Retry Anki")) return
         const item = ankiSelection
         ankiStatus = "Saving..."
         const uri = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
@@ -98,8 +98,9 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
             ArkControls.NotificationBar.Button {
                 id: ankiSendButton
                 type: ArkTokens.NotificationBar.primary
+                iconSource: "file:///home/root/.local/share/send-to-anki/anki.png"
                 text: root.ankiStatus
-                enabled: root.ankiStatus === "Send to Anki" || root.ankiStatus === "Retry Anki"
+                enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry Anki"
                 onClicked: root.ankiSend()
             }
         }

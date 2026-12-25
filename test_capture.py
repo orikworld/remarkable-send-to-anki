@@ -23,8 +23,9 @@ class Capture(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
             patch = Path(__file__).with_name('capture.qmd').read_text()
-            logic, action, prop, loader = [part.split('\n }\n END TRAVERSE')[0]
-                                           for part in patch.split(' INSERT {')[1:]]
+            inserts = [part.split('\n }\n END TRAVERSE')[0]
+                       for part in patch.split(' INSERT {')[1:]]
+            logic, action, prop, loader = inserts[0], inserts[1], inserts[5], inserts[6]
             code = logic
             self.assertNotIn("showNotification(", code)
             self.assertNotIn("Timer {", patch)
@@ -37,6 +38,8 @@ class Capture(unittest.TestCase):
             code = code.replace('Document.Pdf','1').replace('ArkTokens.NotificationBar.primary','1')
             code = code.replace("Clipboard.Items", "1").replace("Clipboard.", "clip.").replace("target: Clipboard", "target: clip")
             action = action.replace("ArkControls.NotificationBar.Divider", "Rectangle").replace("ArkControls.NotificationBar.Button", "Button")
+            self.assertIn('iconSource: "file:///home/root/.local/share/send-to-anki/anki.png"', action)
+            action = action.replace('iconSource: "file:///home/root/.local/share/send-to-anki/anki.png"', '')
             action = action.replace("type: ArkTokens.NotificationBar.primary", "width: 2",1).replace("type: ArkTokens.NotificationBar.primary","objectName: 'send'")
             (path/'TestBar.qml').write_text("""
 import QtQuick
@@ -108,7 +111,7 @@ Item {
             self.assertTrue(clear.isVisible() and send.isVisible())
             self.assertGreaterEqual(send.mapToScene(send.boundingRect().topLeft()).x(),
                                     clear.mapToScene(clear.boundingRect().topRight()).x())
-            self.assertEqual(send.property('text'),'Send to Anki')
+            self.assertEqual(send.property('text'),'Anki')
             clear.clicked.emit()
             root.click()
             self.assertFalse(root.property('ankiAvailable'))
