@@ -10,7 +10,7 @@ That queues the selected text as the card front; the book title, author, PDF
 page and date appear on the back. The button has no text label. A checkmark
 shows a saved queue item, and a warning icon lets you retry a failed save.
 
-**Queued for Anki** confirms the tablet saved the selection. **Retry Anki**
+The bar closes automatically once the tablet saves the capture. **Retry Anki**
 lets you retry a failed save. Clearing or replacing the clipboard removes
 the action and leaves already queued cards intact.
 

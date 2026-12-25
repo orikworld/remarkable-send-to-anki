@@ -36,7 +36,9 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
             document && String(document.id) === item.doc && currentPage === item.index && String(currentPageId) === item.pageId
     }
     function ankiNotify(item, success) {
-        if (ankiSelection === item) ankiStatus = success ? "Queued for Anki" : "Retry Anki"
+        if (ankiSelection !== item) return
+        ankiStatus = success ? "Queued" : "Retry Anki"
+        if (success) root.clipboardNotificationVisible = false
     }
     function ankiOffer(item) {
         if (!ankiMatches(item) || !Clipboard.hasItems || root.clipboardText !== root.snippetClipboardText) return
@@ -98,7 +100,21 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
             ArkControls.NotificationBar.Button {
                 id: ankiSendButton
                 type: ArkTokens.NotificationBar.primary
-                iconSource: "file:///home/root/.local/share/send-to-anki/anki.png"
+                readonly property real logoSize: Math.round(implicitHeight * 0.55)
+                readonly property real logoSlot: logoSize + Math.round(logoSize * 0.25)
+                width: implicitContentWidth + logoSlot + logoSize
+                rightPadding: (width - implicitContentWidth - logoSlot) / 2
+                leftPadding: rightPadding + logoSlot
+                Image {
+                    objectName: "ankiLogo"
+                    source: "file:///home/root/.local/share/send-to-anki/anki.png"
+                    width: ankiSendButton.logoSize
+                    height: width
+                    x: ankiSendButton.rightPadding
+                    anchors.verticalCenter: parent.verticalCenter
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                }
                 text: root.ankiStatus
                 enabled: root.ankiStatus === "Anki" || root.ankiStatus === "Retry Anki"
                 onClicked: root.ankiSend()
@@ -164,7 +180,16 @@ AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml
         id: sendSelectionToAnkiButton
         focusPolicy: Qt.NoFocus
         type: selectionMenu.type
-        iconSource: root.ankiQueueState === 2 ? "qrc:/ark/icons/checkmark" : root.ankiQueueState === 3 ? "qrc:/ark/icons/warning_circle" : "file:///home/root/.local/share/send-to-anki/anki.png"
+        iconSource: root.ankiQueueState === 2 ? "qrc:/ark/icons/checkmark" : root.ankiQueueState === 3 ? "qrc:/ark/icons/warning_circle" : ""
+        Image {
+            visible: root.ankiQueueState < 2
+            source: "file:///home/root/.local/share/send-to-anki/anki.png"
+            width: Math.round(parent.height * 0.6)
+            height: width
+            anchors.centerIn: parent
+            fillMode: Image.PreserveAspectFit
+            mipmap: true
+        }
         enabled: root.ankiQueueState !== 1 && root.ankiQueueState !== 2
         onClicked: root.sendSelectionToAnki()
     }
