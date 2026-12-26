@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+from concurrent.futures import Future
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -32,7 +33,45 @@ with tempfile.TemporaryDirectory() as tmp:
     parent.form = SimpleNamespace(menuTools=menu)
     with patch.object(aqt, "mw", parent):
         addon = importlib.import_module(name)
-    assert len(menu.actions()[0].menu().actions()) == 6
+    assert len(menu.actions()[0].menu().actions()) == 2
+    ui = addon.ui
+    parent.pm = SimpleNamespace(name="test")
+    parent.col = object()
+    parent.media_syncer = SimpleNamespace(is_syncing=lambda: False)
+    callbacks = []
+    parent.taskman = SimpleNamespace(
+        run_in_background=lambda task, done, **kw: callbacks.append(done)
+    )
+    (base / "reader").touch()
+    (base / "profile").write_text("test")
+    with (
+        patch.object(ui, "state_dir", return_value=base),
+        patch.object(ui, "legacy_running", return_value=False),
+    ):
+        control = ui.Controller()
+        control.open()
+        control.toggle.trigger()
+        assert control.timer.interval() == 120000 and control.timer.isActive()
+        assert control.toggle.text() == "Disable automatic import"
+        control.toggle.trigger()
+        assert not control.timer.isActive() and control.toggle.text() == "Enable automatic import"
+        events = []
+        toolbar = SimpleNamespace(link_handlers={"sync": lambda: events.append("sync")})
+        control.bind_sync([], toolbar)
+        control.bind_sync([], toolbar)
+        for offline in [False, True]:
+            toolbar.link_handlers["sync"]()
+            assert len(callbacks) == 1 and not events
+            future = Future()
+            if offline:
+                future.set_exception(ConnectionError())
+            else:
+                future.set_result(([], []))
+            callbacks.pop()(future)
+            app.processEvents()
+            assert events.pop() == "sync" and not events
+        control.close()
+    print("PASS: auto toggle, active import coalescing, manual sync offline and online")
     transport = importlib.import_module(name + ".transport")
     importer = importlib.import_module(name + ".importer")
     pdf = base / "test.pdf"

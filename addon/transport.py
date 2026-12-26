@@ -12,6 +12,7 @@ from .desktop.cards import identity
 from .desktop.models import page_number, snapshot, validate
 
 USB = "10.11.99.1"
+MDNS = "imx8mm-ferrari.local"
 ENTRY = re.compile(r"[0-9]+-[0-9]+\.json")
 HOST = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.:%-]*")
 
@@ -40,7 +41,8 @@ def read(base, host, request, output=None):
         str(base / "reader"),
         "-oIdentitiesOnly=yes",
         "-oBatchMode=yes",
-        "-oConnectTimeout=4",
+        "-oConnectTimeout=2",
+        "-oAddressFamily=inet" if host == MDNS else "-oAddressFamily=any",
         "-oStrictHostKeyChecking=yes",
         "-oHostKeyAlias=" + USB,
         "-oUpdateHostKeys=no",
@@ -60,7 +62,7 @@ def read(base, host, request, output=None):
 
 def hosts(base):
     saved = (base / "hosts").read_text().splitlines() if (base / "hosts").is_file() else []
-    return dict.fromkeys([USB, *filter(HOST.fullmatch, saved), "imx8mm-ferrari.local"])
+    return dict.fromkeys([MDNS, USB, *filter(HOST.fullmatch, saved)])
 
 
 def pair(base):
