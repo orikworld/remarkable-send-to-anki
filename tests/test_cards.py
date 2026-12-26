@@ -1,3 +1,4 @@
+import base64
 import json
 import sqlite3
 import subprocess
@@ -24,6 +25,27 @@ TEXT = dict(
 
 
 class Cards(unittest.TestCase):
+    def test_sync_without_source_files(self):
+        with export.pdf.open() as book:
+            png = book.new_page(width=32, height=32).get_pixmap().tobytes("png")
+        image = dict(TEXT, kind="image", png=base64.b64encode(png).decode(), index=4)
+        del image["text"]
+        for item, expected in [(TEXT, None), (image, png)]:
+            with (
+                self.subTest(kind=item["kind"]),
+                sync.receipts.open_receipts(":memory:") as db,
+                patch.object(sync, "remote", return_value=json.dumps(item)) as remote,
+                patch.object(sync, "deliver") as deliver,
+            ):
+                sync.import_entry(db, "host", "1-2.json", Path("."), "profile")
+                remote.assert_called_once_with("host", "entry:1-2.json")
+                deliver.assert_called_once_with(item, item["index"], expected, "", "profile")
+
+    def test_reject_invalid_image(self):
+        for value in ("", "broken", "YWJj", None):
+            with self.assertRaises(ValueError):
+                export.validate(dict(TEXT, kind="image", png=value))
+
     def test_existing_receipts(self):
         self.assertEqual(
             sync.identity(dict(doc="d", pageId="p", kind="text", text="Привіт")),
@@ -42,10 +64,6 @@ class Cards(unittest.TestCase):
     def test_text_package_matches_ankiconnect(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder / f"{DOC}.content").write_text(json.dumps({"pages": [DOC]}))
-            with export.pdf.open() as book:
-                book.new_page()
-                book.save(folder / f"{DOC}.pdf")
             output = folder / "reading.apkg"
             self.assertEqual(export.export([TEXT, TEXT], folder, output), 1)
             with zipfile.ZipFile(output) as package:
@@ -58,14 +76,14 @@ class Cards(unittest.TestCase):
             fields,
             [
                 '<div class="text">A &amp; &lt;B&gt;<br>Привіт</div>',
-                "Read: Книга<br>PDF · p. 1<br>2026-12-25",
+                "Read: Книга<br>p. 1<br>2026-12-25",
             ],
         )
         with patch.object(sync, "api") as api:
             api.side_effect = ["test", [sync.MODEL], sync.FIELDS, [], 1, "test", 1]
             sync.deliver(TEXT, 0, None, "", "test")
             note = api.call_args.kwargs["note"]
-            self.assertEqual(note["deckName"], "Books::Read  Книга")
+            self.assertEqual(note["deckName"], "Remarkable::Read  Книга")
             self.assertEqual([note["fields"][k] for k in ("Excerpt", "Source")], fields)
 
     def test_disconnected_tablet(self):

@@ -25,10 +25,15 @@ PAGE = "11234567-1234-1234-1234-123456789abc"
 
 
 class Capture(unittest.TestCase):
+    def export_snapshot(self, item, path):
+        package = path / "snapshot.apkg"
+        self.assertEqual(export([item, item], path, package), 1)
+        return package
+
     def test_flow(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
-            patch = (Path(__file__).resolve().parents[1] / "capture.qmd").read_text()
+            patch = (Path(__file__).resolve().parents[1] / "remarkable" / "capture.qmd").read_text()
             inserts = [
                 part.split("\n }\n END TRAVERSE")[0] for part in patch.split(" INSERT {")[1:]
             ]
@@ -81,7 +86,7 @@ Item {
     id: root
     property int currentPage: 0
     property string currentPageId: "PAGE_UUID"
-    property var document: ({id:"DOC_UUID", visibleName:"Test & Read", fileType:1})
+    property var document: ({id:"DOC_UUID", visibleName:"Test & Read", fileType:99})
     property bool clipboardNotificationVisible: false
     property string clipboardText: ""
     readonly property string snippetClipboardText: "Capture"
@@ -101,10 +106,14 @@ Item {
         property rect primaryContentRect: Qt.rect(-100, 0, 200, 400)
         signal snippetCopied(var items)
     }
-    QtObject {
+    Rectangle {
         id: sceneView
+        width: 200; height: 400; color: "white"; z: -1
+        Rectangle { x: 50; y: 100; width: 100; height: 100; color: "red" }
+        property Item viewport: sceneView
+        function sceneToView(r) { return Qt.rect(r.x + 100, r.y, r.width, r.height) }
         property bool isCreatingSnippet: false
-        property bool notePage: false
+        property bool notePage: true
         property rect snippetCaptureFeedbackRect: Qt.rect(-50,100,100,100)
     }
     function selectBox() {
@@ -113,9 +122,16 @@ Item {
         clip.hasItems = true
         clip.itemsChanged()
         clipboardText = snippetClipboardText
+        earlyItem = ankiPending
         sceneController.snippetCopied([1])
     }
     function click() { ankiSend() }
+    function tapBeforePaint() {
+        selectBox()
+        ankiOffer(earlyItem)
+        ankiSend()
+    }
+    property var earlyItem: null
     function replaceClipboard() { clipboardText = "Copy"; clip.itemsChanged() }
     function stopContext() { currentPage++ }
 """.replace("ACTION_CODE", action)
@@ -160,11 +176,8 @@ Item {
             QTest.qWait(25)
             self.assertFalse(list(path.glob("*.json")))
             root.setProperty("currentPage", 0)
-            root.selectBox()
-            QTest.qWait(50)
-            root.setProperty("ankiStatus", "Retry")
-            self.assertTrue(root.findChild(QQuickItem, "send").isEnabled())
-            root.findChild(QQuickItem, "send").clicked.emit()
+            root.tapBeforePaint()
+            self.assertEqual(root.property("ankiStatus"), "Saving...")
             root.click()
             for _ in range(100):
                 QTest.qWait(10)
@@ -179,8 +192,14 @@ Item {
             self.assertFalse(root.property("clipboardNotificationVisible"))
             [file] = path.glob("*.json")
             item = json.loads(file.read_text())
-            self.assertTrue(file.read_text().startswith('{"version":1,"serial":'))
-            self.assertEqual(item["rect"], [0.25, 0.25, 0.75, 0.5])
+            self.assertEqual(item["kind"], "image")
+            with zipfile.ZipFile(self.export_snapshot(item, path)) as z:
+                crop = pdf.Pixmap(z.read("0"))
+                self.assertEqual((crop.width, crop.height), (100, 100))
+                self.assertEqual(crop.pixel(50, 50)[:3], (255, 0, 0))
+            item.pop("png")
+            item.pop("kind")
+            item.update(rect=[0.25, 0.25, 0.75, 0.5], aspect=0.5)
             validate(item)
             content = {"cPages": {"pages": [{"id": PAGE, "redir": {"value": 1}}]}}
             (path / (DOC + ".content")).write_text(json.dumps(content))
@@ -213,7 +232,7 @@ Item {
 
 class TextMenu(unittest.TestCase):
     def test_checkmark_closes_only_the_saved_selection(self):
-        patch = (Path(__file__).resolve().parents[1] / "capture.qmd").read_text()
+        patch = (Path(__file__).resolve().parents[1] / "remarkable" / "capture.qmd").read_text()
         section = patch.split("AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml")[1]
         logic = section.split(" INSERT {")[1].split("\n }\n END TRAVERSE")[0]
         with tempfile.TemporaryDirectory() as tmp:

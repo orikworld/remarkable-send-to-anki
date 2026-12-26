@@ -1,4 +1,4 @@
-"""Import queued Paper Pro PDF crops and text selections into Anki."""
+"""Import queued Paper Pro captures and text selections into Anki."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ from desktop import anki_connect, receipts
 from desktop.anki_connect import FIELDS as FIELDS
 from desktop.anki_connect import MODEL as MODEL
 from desktop.cards import identity
-from desktop.models import Selection, validate
+from desktop.models import Selection, snapshot, validate
 from desktop.pdf import page_number, read_page
 from desktop.pdf import pdf as pdf
 from desktop.tablet import ENTRY, remote
@@ -47,10 +47,13 @@ def import_entry(db: sqlite3.Connection, host: str, name: str, folder: Path, pro
     validate(item)
     key = identity(item)
     if not receipts.has_capture(db, key):
-        content = json.loads(remote(host, "content:" + name))
-        page = page_number(content, item)
-        source = fetch_pdf(host, name, folder, item["doc"])
-        image, author = read_page(source, page, item)
+        if item.get("kind") in ("image", "text"):
+            page, image, author = snapshot(item)
+        else:
+            content = json.loads(remote(host, "content:" + name))
+            page = page_number(content, item)
+            source = fetch_pdf(host, name, folder, item["doc"])
+            image, author = read_page(source, page, item)
         deliver(item, page, image, author, profile)
     receipts.record(db, name, key)
 

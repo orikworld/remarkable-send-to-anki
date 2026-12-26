@@ -1,20 +1,20 @@
 # Send to Anki for reMarkable Paper Pro
 
-Create Anki cards while reading a PDF on your reMarkable Paper Pro.
+Create Anki cards from PDFs, EPUBs and notebooks on your reMarkable Paper Pro.
 
 **Experimental · Paper Pro · reMarkable OS 3.29.1.0 only**
 
 | To save | On the tablet | Card front |
 | --- | --- | --- |
-| A diagram, formula or passage | Circle it with **Capture**, then tap **Anki** beside **Clear clipboard**. | A rectangular crop of the original PDF, without handwritten annotations or highlights. |
+| A diagram, formula or passage | Circle it with **Capture**, then tap **Anki** beside **Clear clipboard**. | A rectangular crop of the visible document viewport, including visible ink. |
 | Selectable text | Press and hold a word, extend the selection, then tap the Anki icon near **Copy**. | The selected text. |
 
-The back shows the book title, author when available, original PDF page number
-and capture date in UTC. Cards appear under **Books → Book title** in Anki.
+The back shows the document title, page number at capture time
+and capture date in UTC. Cards appear under **Remarkable → Document title** in Anki.
 
 **Queued** or a checkmark means the tablet saved your selection locally.
-You can keep reading offline. Keep the PDF downloaded and unchanged until
-your computer imports the selection.
+You can keep reading offline. New entries include the image or text. Keep the original PDF available for older coordinate-based captures.
+Capture requires the native Capture tool. The text action appears only when the device offers its text selection menu.
 
 - **Capture** · Tap **Queued** to dismiss the bar. It stays open until you
   dismiss it or change the clipboard or page. Tap **Retry** if saving fails.
@@ -37,7 +37,8 @@ Run this from the repository on macOS or Linux.
 bash install.sh
 ```
 
-Close open documents and restart mods in reManager. The installer copies
+Close open documents and restart mods in reManager. Keep `install.sh` at the repository root alongside the `remarkable/` directory.
+The installer copies
 the QMD, icon, queue reader and XOVI hooks. It creates a dedicated Ed25519
 key at `~/.send-to-anki/reader`. Only the public key goes to the tablet.
 To reuse an existing dedicated key, run `bash install.sh /path/to/reader`
@@ -90,14 +91,14 @@ To diagnose the reader over USB, run
 
 ```sh
 ssh root@10.11.99.1 'mkdir -p /home/root/.local/lib/send-to-anki /home/root/.local/share/send-to-anki/queue && chmod 700 /home/root/.local/share/send-to-anki/queue'
-scp -O read-queue.sh root@10.11.99.1:/home/root/.local/lib/send-to-anki/
-scp -O send-to-anki.qmd root@10.11.99.1:/home/root/xovi/exthome/qt-resource-rebuilder/
-scp -O anki.png root@10.11.99.1:/home/root/.local/share/send-to-anki/
+scp -O remarkable/read-queue.sh root@10.11.99.1:/home/root/.local/lib/send-to-anki/
+scp -O remarkable/send-to-anki.qmd root@10.11.99.1:/home/root/xovi/exthome/qt-resource-rebuilder/
+scp -O remarkable/anki.png root@10.11.99.1:/home/root/.local/share/send-to-anki/
 ```
 
 Close open documents and restart mods in reManager. Load only one QMD, `send-to-anki.qmd`.
 The icon is loaded from `/home/root/.local/share/send-to-anki/anki.png`.
-The readable `capture.qmd` is the source for the same patch.
+The readable `remarkable/capture.qmd` is the source for the same patch.
 
 ## Set up your computer
 
@@ -148,7 +149,7 @@ If cards are missing, run `python sync.py` once with the watcher stopped.
 | --- | --- |
 | `waiting for tablet` | Check USB or Wi-Fi and the SSH host used during setup. After a firmware update, verify the reader and any custom SSH service are still installed. |
 | `waiting for Anki` or `waiting for profile` | Open the paired profile in Anki Desktop and check AnkiConnect. |
-| `pending` above zero | Check that the original PDF and its index are available. Update `read-queue.sh` on the tablet along with `sync.py` and `export.py` on the computer for text support. |
+| `pending` above zero | For legacy crops, check that the original PDF and its index are available. Update `read-queue.sh` on the tablet along with `sync.py` and `export.py` on the computer for text support. |
 | `0 processed, 0 pending` | No new entries needed importing on this pass. Previously imported files stay in the queue. |
 
 ### Manual import without AnkiConnect
@@ -159,7 +160,7 @@ python export.py --usb Reading.apkg
 
 Import the package in Anki. This option also needs trusted noninteractive
 USB SSH. Without SSH keys, use the reManager file browser to copy the queue
-files into `input/queue/`. For each queued document, copy its matching
+files into `input/queue/`. Only for legacy coordinate entries, copy its matching
 `<doc>.pdf` and `<doc>.content` into `input/`, then run
 `python export.py --local input Reading.apkg`. The `doc` field in each
 JSON file identifies the document. Use a fresh output filename each time.
@@ -167,10 +168,10 @@ JSON file identifies the document. Use a fresh output filename each time.
 ## Privacy and removal
 
 - The queue is stored in `/home/root/.local/share/send-to-anki/queue/`. Entries
-  contain title, identifiers, time and either crop coordinates or selected text. They stay on the tablet
+  contain title, identifiers, time and a PNG crop, selected text or legacy crop coordinates. They stay on the tablet
   after import. Back them up before uninstalling or changing firmware.
 - Original files live in `/home/root/.local/share/remarkable/xochitl/`.
-  The desktop tool temporarily copies the full selected PDF and its index
+  For legacy crops the desktop tool temporarily copies the full selected PDF and its index
   to your computer. It does not modify tablet documents. It skips or rejects
   unmatched pages and aspect ratios. Only process PDFs you trust.
 - The watcher stores connection settings and receipts in `~/.send-to-anki/`.
@@ -185,7 +186,7 @@ JSON file identifies the document. Use a fresh output filename each time.
 
 - Remove `send-to-anki.qmd`, `anki.png` and
   `read-queue.sh` from their installation paths and restart mods. Existing Anki notes remain.
-- If the button is missing, confirm the exact OS, a PDF page, active XOVI
+- If the button is missing, confirm the exact OS, a supported Capture or text selection, active XOVI
   and the correct QMD. If the queue fails, check write access and the
   qt-resource-rebuilder local file settings. For a pending item, check the
   original PDF is still on the device and the correct Anki profile is open.
@@ -196,7 +197,7 @@ JSON file identifies the document. Use a fresh output filename each time.
 
 Keep the `desktop/` directory next to `sync.py` and `export.py` when upgrading.
 Install `requirements-dev.txt` and run `python -m unittest discover -v`. The tests use synthetic documents and a
-simulated Anki endpoint. To rebuild the bound QMD, copy `capture.qmd` to
+simulated Anki endpoint. To rebuild the bound QMD, run `cd remarkable`, then copy `capture.qmd` to
 `send-to-anki.qmd`, then run `qmldiff hash-diffs /path/to/hashtab send-to-anki.qmd`
 and `qmldiff check-compatibility /path/to/hashtab send-to-anki.qmd` using
 the matching private firmware table. Never commit firmware or personal data.

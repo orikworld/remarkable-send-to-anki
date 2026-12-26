@@ -16,7 +16,9 @@ class SyncTest(unittest.TestCase):
             queue.mkdir()
             library = base / "library"
             library.mkdir()
-            script = (Path(__file__).resolve().parents[1] / "read-queue.sh").read_text()
+            script = (
+                Path(__file__).resolve().parents[1] / "remarkable" / "read-queue.sh"
+            ).read_text()
             script = script.replace(
                 "/home/root/.local/share/send-to-anki/queue", str(queue.resolve())
             )
@@ -86,7 +88,7 @@ class SyncTest(unittest.TestCase):
                 self.assertIn("0 pending", sync.run())
                 self.assertIn("0 processed", sync.run())
                 self.assertEqual(len(notes), 1)
-                self.assertEqual(notes[0]["deckName"], "Books::Read")
+                self.assertEqual(notes[0]["deckName"], "Remarkable::Read")
                 self.assertFalse(list(base.rglob("*.part")))
 
 

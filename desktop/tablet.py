@@ -63,7 +63,7 @@ def fetch(folder: Path) -> list[dict]:
             item = json.loads(read(f"cat {QUEUE}/{name}"))
             validate(item)
             items.append(item)
-    for key in {i["doc"] for i in items}:
+    for key in {i["doc"] for i in items if i.get("kind", "capture") == "capture"}:
         for ext in (".content", ".pdf"):
             with (folder / (key + ext)).open("wb") as file:
                 read(f"cat {LIBRARY}/{key}{ext}", file)

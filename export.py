@@ -9,7 +9,7 @@ from pathlib import Path
 import genanki
 
 from desktop.cards import BACK, CSS, FRONT, build_card, selection_key
-from desktop.models import Selection, validate
+from desktop.models import Selection, snapshot, validate
 from desktop.pdf import page_number, read_page
 from desktop.pdf import pdf as pdf
 from desktop.tablet import fetch
@@ -29,9 +29,12 @@ def export(items: list[Selection], library: Path, output: Path) -> int:
         for item in items:
             validate(item)
             key = item["doc"]
-            content = json.loads((library / (key + ".content")).read_text())
-            page = page_number(content, item)
-            image, author = read_page(library / (key + ".pdf"), page, item)
+            if item.get("kind") in ("image", "text"):
+                page, image, author = snapshot(item)
+            else:
+                content = json.loads((library / (key + ".content")).read_text())
+                page = page_number(content, item)
+                image, author = read_page(library / (key + ".pdf"), page, item)
             identity_part = selection_key(item)
             guid = genanki.guid_for(
                 key, item["pageId"], json.dumps(identity_part, ensure_ascii=False)
