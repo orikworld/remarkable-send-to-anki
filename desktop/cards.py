@@ -16,6 +16,8 @@ BACK = '{{FrontSide}}<hr id="answer">{{Source}}'
 def selection_key(item: Selection) -> list:
     if item.get("kind") == "text":
         return ["text", item["text"]]
+    if item.get("kind") == "image":
+        return ["image", hashlib.sha256(item["png"].encode()).hexdigest()]
     return item["rect"]
 
 
@@ -43,6 +45,7 @@ def build_card(item: Selection, page: int, image: bytes | None, author: str) -> 
     else:
         filename = "rm_" + hashlib.sha256(image).hexdigest() + ".png"
         excerpt = f'<img src="{filename}">'
-    lines = (title, author, f"PDF · p. {page + 1}", item["created"][:10])
+    prefix = "PDF · " if item.get("kind", "capture") == "capture" else ""
+    lines = (title, author, f"{prefix}p. {page + 1}", item["created"][:10])
     source = "<br>".join(html.escape(line) for line in lines if line)
     return Card(deck, excerpt, source, filename)

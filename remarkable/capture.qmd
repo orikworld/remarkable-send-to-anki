@@ -9,27 +9,53 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
     property string ankiStatus: ""
     readonly property bool ankiAvailable: !!ankiSelection && ankiMatches(ankiSelection) &&
         Clipboard.hasItems && Clipboard.lastCopiedType === Clipboard.Items
-    function ankiRegion(box, page) {
-        if (!(page.width > 0 && page.height > 0 && box.width > 0 && box.height > 0)) return null
-        const left = Math.max(0, (box.x - page.x) / page.width)
-        const top = Math.max(0, (box.y - page.y) / page.height)
-        const right = Math.min(1, (box.x + box.width - page.x) / page.width)
-        const bottom = Math.min(1, (box.y + box.height - page.y) / page.height)
-        if (!(right > left && bottom > top)) return null
-        return [left, top, right, bottom]
+    // Only the document viewport is sampled. Never persist the full frame.
+    Image { id: ankiFrame; visible: false; cache: false }
+    Canvas {
+        id: ankiCrop
+        opacity: 0
+        width: 1
+        height: 1
+        property var job: null
+        onPaint: {
+            if (!job) return
+            const ctx = getContext("2d")
+            ctx.clearRect(0, 0, width, height)
+            ctx.drawImage(ankiFrame, job.x, job.y, width, height, 0, 0, width, height)
+            const item = job.item
+            job = null
+            item.png = toDataURL("image/png").split(",")[1]
+            ankiFrame.source = ""
+            width = 1
+            height = 1
+            if (ankiSelection === item && ankiStatus === "Retry" && item.png) ankiStatus = "Anki"
+        }
     }
     function ankiBegin() {
         ankiSelection = null
         ++ankiSerial
         ankiPending = null
-        if (!visible || !document || document.fileType !== Document.Pdf ||
-            currentPage < 0 || !currentPageId || !sceneController || sceneView.notePage) return
-        const page = sceneController.primaryContentRect
-        const region = ankiRegion(sceneView.snippetCaptureFeedbackRect, page)
-        if (!region) return
-        ankiPending = { version: 1, serial: ankiSerial, doc: String(document.id), title: String(document.visibleName),
-            pageId: String(currentPageId), index: currentPage, rect: region, aspect: page.width / page.height,
+        if (!visible || !document || currentPage < 0 || !currentPageId || !sceneView.viewport) return
+        const view = sceneView.viewport
+        const box = sceneView.sceneToView(sceneView.snippetCaptureFeedbackRect)
+        const x = Math.max(0, Math.floor(box.x))
+        const y = Math.max(0, Math.floor(box.y))
+        const w = Math.min(view.width, Math.ceil(box.x + box.width)) - x
+        const h = Math.min(view.height, Math.ceil(box.y + box.height)) - y
+        if (w < 4 || h < 4) return
+        const item = { version: 1, kind: "image", serial: ankiSerial, doc: String(document.id),
+            title: String(document.visibleName), pageId: String(currentPageId), index: currentPage,
             created: new Date().toISOString() }
+        ankiPending = item
+        view.grabToImage(function(frame) {
+            if (!ankiMatches(item)) return
+            ankiFrame.source = frame.url
+            if (ankiFrame.status !== Image.Ready) return
+            ankiCrop.width = w
+            ankiCrop.height = h
+            ankiCrop.job = { frame: frame, item: item, x: x, y: y }
+            ankiCrop.requestPaint()
+        })
     }
     function ankiMatches(item) {
         return item && visible && item.serial === ankiSerial &&
@@ -48,6 +74,7 @@ AFFECT /qml/device/view/documentview/DocumentView.qml
     function ankiSend() {
         if (!ankiAvailable || (ankiStatus !== "Anki" && ankiStatus !== "Retry")) return
         const item = ankiSelection
+        if (!item.png) { ankiStatus = "Retry"; return }
         ankiStatus = "Saving..."
         const uri = "file:///home/root/.local/share/send-to-anki/queue/" + Date.now() + "-" + Math.floor(Math.random() * 1000000000) + ".json"
         const payload = JSON.stringify(item)
