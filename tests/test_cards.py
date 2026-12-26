@@ -65,7 +65,7 @@ class Cards(unittest.TestCase):
             api.side_effect = ["test", [sync.MODEL], sync.FIELDS, [], 1, "test", 1]
             sync.deliver(TEXT, 0, None, "", "test")
             note = api.call_args.kwargs["note"]
-            self.assertEqual(note["deckName"], "Books::Read  Книга")
+            self.assertEqual(note["deckName"], "Remarkable::Read  Книга")
             self.assertEqual([note["fields"][k] for k in ("Excerpt", "Source")], fields)
 
     def test_disconnected_tablet(self):

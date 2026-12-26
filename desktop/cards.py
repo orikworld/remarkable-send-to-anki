@@ -35,7 +35,7 @@ class Card:
 
 def build_card(item: Selection, page: int, image: bytes | None, author: str) -> Card:
     title = item["title"].strip()
-    deck = "Books::" + re.sub(r"[:<>\x00-\x1f]", " ", title).strip()
+    deck = "Remarkable::" + re.sub(r"[:<>\x00-\x1f]", " ", title).strip()
     filename = None
     if image is None:
         text = html.escape(item["text"]).replace("\r\n", "\n").replace("\r", "\n")

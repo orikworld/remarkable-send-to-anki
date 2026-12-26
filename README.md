@@ -10,7 +10,7 @@ Create Anki cards while reading a PDF on your reMarkable Paper Pro.
 | Selectable text | Press and hold a word, extend the selection, then tap the Anki icon near **Copy**. | The selected text. |
 
 The back shows the book title, author when available, original PDF page number
-and capture date in UTC. Cards appear under **Books → Book title** in Anki.
+and capture date in UTC. Cards appear under **Remarkable → Document title** in Anki.
 
 **Queued** or a checkmark means the tablet saved your selection locally.
 You can keep reading offline. Keep the PDF downloaded and unchanged until

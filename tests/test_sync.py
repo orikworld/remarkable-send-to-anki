@@ -88,7 +88,7 @@ class SyncTest(unittest.TestCase):
                 self.assertIn("0 pending", sync.run())
                 self.assertIn("0 processed", sync.run())
                 self.assertEqual(len(notes), 1)
-                self.assertEqual(notes[0]["deckName"], "Books::Read")
+                self.assertEqual(notes[0]["deckName"], "Remarkable::Read")
                 self.assertFalse(list(base.rglob("*.part")))
 
 
