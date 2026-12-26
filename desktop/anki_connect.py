@@ -7,10 +7,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .cards import BACK, CSS, FRONT, build_card, identity
+from .cards import FIELDS as FIELDS
+from .cards import MODEL as MODEL
 from .models import Selection
-
-MODEL = "Paper Pro Capture"
-FIELDS = ["CaptureID", "Excerpt", "Source"]
 
 
 def request(base: Path, action: str, **params) -> Any:

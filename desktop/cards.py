@@ -8,6 +8,10 @@ from dataclasses import dataclass
 
 from .models import Selection
 
+MODEL = "Paper Pro Capture"
+FIELDS = ["CaptureID", "Excerpt", "Source"]
+
+
 CSS = ".card{text-align:center;font:20px sans-serif} img{max-width:100%;height:auto} .text{white-space:pre-wrap;text-align:left}"
 FRONT = "{{Excerpt}}"
 BACK = '{{FrontSide}}<hr id="answer">{{Source}}'

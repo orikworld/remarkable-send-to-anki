@@ -6,22 +6,7 @@ from pathlib import Path
 import pymupdf as pdf
 
 from .models import Selection
-
-
-def page_number(content: dict, item: Selection) -> int:
-    # reMarkable's page UUID survives inserting or moving notebook pages.
-    if "cPages" in content:
-        pages = [p for p in content["cPages"]["pages"] if p["id"] == item["pageId"]]
-        if len(pages) != 1 or pages[0].get("deleted", {}).get("value"):
-            raise ValueError("Page missing or deleted")
-        number = pages[0].get("redir", {}).get("value")
-    else:
-        idx = content["pages"].index(item["pageId"])
-        mapping = content.get("redirectionPageMap")
-        number = mapping[idx] if mapping else idx
-    if type(number) is not int or number < 0:
-        raise ValueError("Cannot map captured page to original PDF")
-    return number
+from .models import page_number as page_number
 
 
 def render(page: pdf.Page, item: Selection) -> bytes:

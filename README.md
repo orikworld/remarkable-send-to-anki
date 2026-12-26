@@ -1,5 +1,7 @@
 # Send to Anki for reMarkable Paper Pro
 
+[Try the experimental Anki Desktop add-on](addon/README.md) for direct import without AnkiConnect.
+
 Create Anki cards from PDFs, EPUBs and notebooks on your reMarkable Paper Pro.
 
 **Experimental · Paper Pro · reMarkable OS 3.29.1.0 only**

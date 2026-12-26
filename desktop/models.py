@@ -47,3 +47,19 @@ def decode_png(item: Selection) -> bytes:
 def snapshot(item: Selection) -> tuple[int, bytes | None, str]:
     image = decode_png(item) if item["kind"] == "image" else None
     return item["index"], image, ""
+
+
+def page_number(content: dict, item: Selection) -> int:
+    # reMarkable's page UUID survives inserting or moving notebook pages.
+    if "cPages" in content:
+        pages = [p for p in content["cPages"]["pages"] if p["id"] == item["pageId"]]
+        if len(pages) != 1 or pages[0].get("deleted", {}).get("value"):
+            raise ValueError("Page missing or deleted")
+        number = pages[0].get("redir", {}).get("value")
+    else:
+        idx = content["pages"].index(item["pageId"])
+        mapping = content.get("redirectionPageMap")
+        number = mapping[idx] if mapping else idx
+    if type(number) is not int or number < 0:
+        raise ValueError("Cannot map captured page to original PDF")
+    return number
