@@ -6,9 +6,9 @@ page index must remain available until import.
 
 | Change | Where to start |
 | --- | --- |
-| Capture and PDF selection menus | Edit `capture.qmd`, then rebuild `send-to-anki.qmd` for the target firmware. |
-| Installation and startup | `install.sh` sends the public key and files. `install-tablet.sh` checks the device and pairing before installing XOVI hooks. `reader-service.sh` recreates temporary systemd units. |
-| Allowed SSH requests | `read-queue.sh` validates filenames and reads the document UUID from the entry. Keep the JSON field order compatible with its prefix check. |
+| Capture and PDF selection menus | Edit `remarkable/capture.qmd`, then rebuild `remarkable/send-to-anki.qmd` for the target firmware. |
+| Installation and startup | `install.sh` sends the public key and files. `remarkable/install-tablet.sh` checks the device and pairing before installing XOVI hooks. `remarkable/reader-service.sh` recreates temporary systemd units. |
+| Allowed SSH requests | `remarkable/read-queue.sh` validates filenames and reads the document UUID from the entry. Keep the JSON field order compatible with its prefix check. |
 | Queue transport | `desktop/tablet.py` handles restricted SSH requests and direct USB export. |
 | Entry validation and PDF geometry | `desktop/models.py` validates records. `desktop/pdf.py` maps the page UUID to the original PDF and renders crops. |
 | Deck names, HTML and media names | `desktop/cards.py` builds the same card for both delivery methods. |

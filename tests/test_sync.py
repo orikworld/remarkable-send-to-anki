@@ -16,7 +16,9 @@ class SyncTest(unittest.TestCase):
             queue.mkdir()
             library = base / "library"
             library.mkdir()
-            script = (Path(__file__).resolve().parents[1] / "read-queue.sh").read_text()
+            script = (
+                Path(__file__).resolve().parents[1] / "remarkable" / "read-queue.sh"
+            ).read_text()
             script = script.replace(
                 "/home/root/.local/share/send-to-anki/queue", str(queue.resolve())
             )

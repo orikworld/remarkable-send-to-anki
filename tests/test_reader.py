@@ -22,7 +22,7 @@ class Reader(unittest.TestCase):
         self.library = self.root / "library"
         self.library.mkdir()
         self.script = (
-            (ROOT / "read-queue.sh")
+            (ROOT / "remarkable" / "read-queue.sh")
             .read_text()
             .replace("/home/root/.local/share/send-to-anki/queue", str(self.queue))
             .replace("/home/root/.local/share/remarkable/xochitl", str(self.library))
@@ -41,7 +41,7 @@ class Reader(unittest.TestCase):
 
     def test_runtime_units_recreated_after_reboot(self):
         # Map all absolute tablet paths to the fixture before executing the script.
-        script = (ROOT / "reader-service.sh").read_text()
+        script = (ROOT / "remarkable" / "reader-service.sh").read_text()
         for prefix in ("/home/root/", "/usr/", "/etc/", "/run/"):
             script = script.replace(prefix, str(self.root) + prefix)
         for name in (
@@ -84,7 +84,9 @@ class Reader(unittest.TestCase):
         self.assertEqual((self.root / "calls").read_text().count("start --no-block"), 2)
 
     def test_pairing_preserves_the_original_key(self):
-        script = (ROOT / "install-tablet.sh").read_text().split("\ncheck_device\n")[0]
+        script = (
+            (ROOT / "remarkable" / "install-tablet.sh").read_text().split("\ncheck_device\n")[0]
+        )
         script = script.replace("/home/root/", str(self.root) + "/").replace(
             "/usr/libexec/", str(self.root) + "/"
         )

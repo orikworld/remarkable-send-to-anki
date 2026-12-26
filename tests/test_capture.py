@@ -28,7 +28,7 @@ class Capture(unittest.TestCase):
     def test_flow(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
-            patch = (Path(__file__).resolve().parents[1] / "capture.qmd").read_text()
+            patch = (Path(__file__).resolve().parents[1] / "remarkable" / "capture.qmd").read_text()
             inserts = [
                 part.split("\n }\n END TRAVERSE")[0] for part in patch.split(" INSERT {")[1:]
             ]
@@ -213,7 +213,7 @@ Item {
 
 class TextMenu(unittest.TestCase):
     def test_checkmark_closes_only_the_saved_selection(self):
-        patch = (Path(__file__).resolve().parents[1] / "capture.qmd").read_text()
+        patch = (Path(__file__).resolve().parents[1] / "remarkable" / "capture.qmd").read_text()
         section = patch.split("AFFECT /qml/device/view/documentview/PdfTextSelectionHandler.qml")[1]
         logic = section.split(" INSERT {")[1].split("\n }\n END TRAVERSE")[0]
         with tempfile.TemporaryDirectory() as tmp:

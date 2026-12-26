@@ -37,7 +37,8 @@ Run this from the repository on macOS or Linux.
 bash install.sh
 ```
 
-Close open documents and restart mods in reManager. The installer copies
+Close open documents and restart mods in reManager. Keep `install.sh` at the repository root alongside the `remarkable/` directory.
+The installer copies
 the QMD, icon, queue reader and XOVI hooks. It creates a dedicated Ed25519
 key at `~/.send-to-anki/reader`. Only the public key goes to the tablet.
 To reuse an existing dedicated key, run `bash install.sh /path/to/reader`
@@ -90,14 +91,14 @@ To diagnose the reader over USB, run
 
 ```sh
 ssh root@10.11.99.1 'mkdir -p /home/root/.local/lib/send-to-anki /home/root/.local/share/send-to-anki/queue && chmod 700 /home/root/.local/share/send-to-anki/queue'
-scp -O read-queue.sh root@10.11.99.1:/home/root/.local/lib/send-to-anki/
-scp -O send-to-anki.qmd root@10.11.99.1:/home/root/xovi/exthome/qt-resource-rebuilder/
-scp -O anki.png root@10.11.99.1:/home/root/.local/share/send-to-anki/
+scp -O remarkable/read-queue.sh root@10.11.99.1:/home/root/.local/lib/send-to-anki/
+scp -O remarkable/send-to-anki.qmd root@10.11.99.1:/home/root/xovi/exthome/qt-resource-rebuilder/
+scp -O remarkable/anki.png root@10.11.99.1:/home/root/.local/share/send-to-anki/
 ```
 
 Close open documents and restart mods in reManager. Load only one QMD, `send-to-anki.qmd`.
 The icon is loaded from `/home/root/.local/share/send-to-anki/anki.png`.
-The readable `capture.qmd` is the source for the same patch.
+The readable `remarkable/capture.qmd` is the source for the same patch.
 
 ## Set up your computer
 
@@ -196,7 +197,7 @@ JSON file identifies the document. Use a fresh output filename each time.
 
 Keep the `desktop/` directory next to `sync.py` and `export.py` when upgrading.
 Install `requirements-dev.txt` and run `python -m unittest discover -v`. The tests use synthetic documents and a
-simulated Anki endpoint. To rebuild the bound QMD, copy `capture.qmd` to
+simulated Anki endpoint. To rebuild the bound QMD, run `cd remarkable`, then copy `capture.qmd` to
 `send-to-anki.qmd`, then run `qmldiff hash-diffs /path/to/hashtab send-to-anki.qmd`
 and `qmldiff check-compatibility /path/to/hashtab send-to-anki.qmd` using
 the matching private firmware table. Never commit firmware or personal data.
