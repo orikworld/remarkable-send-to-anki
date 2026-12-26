@@ -51,9 +51,7 @@ class Cards(unittest.TestCase):
             with zipfile.ZipFile(output) as package:
                 db = sqlite3.connect(":memory:")
                 db.deserialize(package.read("collection.anki2"))
-                fields = (
-                    db.execute("select flds from notes").fetchone()[0].split("\x1f")
-                )
+                fields = db.execute("select flds from notes").fetchone()[0].split("\x1f")
                 db.close()
                 self.assertEqual(json.loads(package.read("media")), {})
         self.assertEqual(
@@ -95,9 +93,7 @@ class Cards(unittest.TestCase):
 
     def test_anki_unavailable(self):
         with (
-            patch(
-                "http.client.HTTPConnection.request", side_effect=ConnectionRefusedError
-            ),
+            patch("http.client.HTTPConnection.request", side_effect=ConnectionRefusedError),
             patch.object(sync, "BASE", Path("tests")),
             self.assertRaises(ConnectionRefusedError),
         ):

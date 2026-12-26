@@ -192,8 +192,10 @@ JSON file identifies the document. Use a fresh output filename each time.
 
 ## Development
 
-Run `python -m unittest discover` after installing the dependencies and
-`PySide6-Essentials==6.10.3`. The tests use synthetic documents and a
+[Architecture and development guide](docs/architecture.md)
+
+Keep the `desktop/` directory next to `sync.py` and `export.py` when upgrading.
+Install `requirements-dev.txt` and run `python -m unittest discover -v`. The tests use synthetic documents and a
 simulated Anki endpoint. To rebuild the bound QMD, copy `capture.qmd` to
 `send-to-anki.qmd`, then run `qmldiff hash-diffs /path/to/hashtab send-to-anki.qmd`
 and `qmldiff check-compatibility /path/to/hashtab send-to-anki.qmd` using

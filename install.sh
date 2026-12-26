@@ -15,6 +15,15 @@ trap 'rm -f "$tmp/reader.pub"; rmdir "$tmp"' EXIT
 ssh-keygen -y -P '' -f "$key" | awk '{print $1,$2}' > "$tmp/reader.pub"
 grep -Eq '^ssh-ed25519 [a-zA-Z0-9+/]{68}$' "$tmp/reader.pub"
 export COPYFILE_DISABLE=1
-tar -cf - send-to-anki.qmd anki.png read-queue.sh reader-service.sh install-tablet.sh -C "$tmp" reader.pub |
-ssh -T -oStrictHostKeyChecking=yes root@10.11.99.1 'set -e; umask 077; cd "$(mktemp -d /tmp/anki.XXXXXX)"; tar -xf -; bash install-tablet.sh; rm -f send-to-anki.qmd anki.png read-queue.sh reader-service.sh install-tablet.sh reader.pub; rmdir "$PWD"'
+tar -cf - send-to-anki.qmd anki.png read-queue.sh reader-service.sh install-tablet.sh \
+    -C "$tmp" reader.pub |
+    ssh -T -oStrictHostKeyChecking=yes root@10.11.99.1 '
+        set -e
+        umask 077
+        cd "$(mktemp -d /tmp/anki.XXXXXX)"
+        tar -xf -
+        bash install-tablet.sh
+        rm -f send-to-anki.qmd anki.png read-queue.sh reader-service.sh install-tablet.sh reader.pub
+        rmdir "$PWD"
+    '
 echo "Installed. Close documents and restart mods in reManager."
