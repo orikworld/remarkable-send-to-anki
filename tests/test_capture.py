@@ -122,9 +122,16 @@ Item {
         clip.hasItems = true
         clip.itemsChanged()
         clipboardText = snippetClipboardText
+        earlyItem = ankiPending
         sceneController.snippetCopied([1])
     }
     function click() { ankiSend() }
+    function tapBeforePaint() {
+        selectBox()
+        ankiOffer(earlyItem)
+        ankiSend()
+    }
+    property var earlyItem: null
     function replaceClipboard() { clipboardText = "Copy"; clip.itemsChanged() }
     function stopContext() { currentPage++ }
 """.replace("ACTION_CODE", action)
@@ -169,11 +176,8 @@ Item {
             QTest.qWait(25)
             self.assertFalse(list(path.glob("*.json")))
             root.setProperty("currentPage", 0)
-            root.selectBox()
-            QTest.qWait(50)
-            root.setProperty("ankiStatus", "Retry")
-            self.assertTrue(root.findChild(QQuickItem, "send").isEnabled())
-            root.findChild(QQuickItem, "send").clicked.emit()
+            root.tapBeforePaint()
+            self.assertEqual(root.property("ankiStatus"), "Saving...")
             root.click()
             for _ in range(100):
                 QTest.qWait(10)
